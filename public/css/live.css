@@ -17,6 +17,8 @@ small{font-size:.8rem;color:var(--suau);font-weight:400}
 .boto{border:1px solid var(--verd);background:#fff;border-radius:10px;padding:12px 18px;font-weight:600}
 a.boto{display:inline-block;margin-top:8px;text-decoration:none}
 .boto.petit{padding:8px 12px;font-size:.9rem}
+.boto.surt{display:block;width:100%;margin:14px 0;padding:22px;font-size:1.7rem}.boto.surt small{display:block;color:#fff!important;font-size:1rem;font-weight:400}
+.sortit{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0}
 .boto.fosc{background:var(--fosc);border-color:var(--fosc);color:#fff}
 .boto.perill{border-color:#b42318;color:#b42318;margin-right:auto}
 .entrada{max-width:420px;margin:12vh auto 0;padding:0 20px;text-align:center}
@@ -80,7 +82,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #eaefec;white-space:nowrap}
 th{font-size:.82rem;color:var(--suau)}tr[data-corredor]{cursor:pointer}tr[data-corredor]:hover{background:#f2f7f4}
 .peu{color:var(--suau);font-size:.85rem;margin-top:8px}
-.linia{display:flex;gap:10px;align-items:end;margin-top:12px}
+.linia{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}
 .org label{display:block;font-weight:600;font-size:.9rem}
 .org .linia input,dialog input,dialog select,dialog output{display:block;margin-top:3px;padding:9px 11px;border:1px solid var(--verd);border-radius:9px;background:#fff;font-weight:400;width:100%}
 dialog output{border-color:transparent;padding-left:0}

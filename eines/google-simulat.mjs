@@ -48,7 +48,7 @@ export async function creaGoogle() {
   return { ctx, props, cau, lectures, llegeix: (parameter = {}) => JSON.parse(ctx.doGet({ parameter }).t), pestanya: (n) => full.getSheetByName(n), pestanyes, codis: () => JSON.parse(props.get("codis")), envia: (d) => JSON.parse(ctx.doPost({ postData: { contents: typeof d === "string" ? d : JSON.stringify(d) } }).t) };
 }
 
-// Per HTTP, com Google: respon a POST amb una redirecció, i rebutja la petició de permís previ (OPTIONS)
+// Per HTTP, com Google: respon a GET i POST amb una redirecció, i rebutja la petició de permís previ (OPTIONS)
 export function servidorGoogle(google, retard = 300) {
   const respostes = new Map();
   return createServer(async (req, res) => {
@@ -57,7 +57,7 @@ export function servidorGoogle(google, retard = 300) {
     if (id) return res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }).end(respostes.get(id));
     let cos = ""; for await (const t of req) cos += t;
     await new Promise((r) => setTimeout(r, retard));
-    const nou = randomUUID(); respostes.set(nou, JSON.stringify(google.envia(cos)));
+    const nou = randomUUID(); respostes.set(nou, JSON.stringify(req.method === "GET" ? google.llegeix(Object.fromEntries(new URL(req.url, "http://x").searchParams)) : google.envia(cos)));
     res.writeHead(302, { location: `/echo?r=${nou}`, "access-control-allow-origin": "*" }).end();
   });
 }

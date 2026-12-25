@@ -3,7 +3,7 @@ import { corredors, resum, csv, cursaDe, hora, horaCurta, horaDelDia, durada, no
 import { $, esc, nouId, llegeix, desa, crida, parametres, registraSW } from "./comu.js";
 import { enllacControl, fullsQr, graelles } from "./fulls.js";
 
-const CLAU = "live-organitzacio";
+const CLAU = "live-organitzacio", SORTIDES = "live-sortides-pendents";
 if (parametres().codi) desa(CLAU, parametres().codi);
 let versioCorredors = null;
 let codi = llegeix(CLAU, null), cfg, dades = null, desfase = 0, rebut = 0, pestanya = "resum", cerca = "", filtre = "tots", desplegat = null;
@@ -11,15 +11,48 @@ const ara = () => Date.now() + desfase;
 const compleix = (d) => !cerca || (/^\d+$/.test(cerca) ? String(d).startsWith(cerca) : coincideix(nomDe(cfg, d), cerca));
 const inscritsA = (id) => Object.values(cfg.inscrits ?? {}).filter((c) => cursaDe(cfg, c.dorsal)?.id === id).length;
 const nomPunt = (id) => cfg.punts.find((p) => p.id === id)?.nom ?? id;
+const quinDia = (iso) => new Date(iso).toLocaleDateString("ca", { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
 const nomCursa = (id) => cfg.curses.find((c) => c.id === id)?.nom ?? "Sense cursa";
+
+// Les hores de sortida es guarden aquí fins que el servidor les confirma: a la línia de sortida pot no haver-hi cobertura.
+// { cursa: hora }: si es canvia abans d'enviar-la, val l'última.
+const pendents = () => llegeix(SORTIDES, {});
+const haSortit = (c) => !!dades.sortides[c.id] && Date.parse(dades.sortides[c.id]) !== Date.parse(c.sortida);
+const diaDe = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+// El dia de les hores escrites a mà: el de la cursa o, en una prova, el dia en què s'ha donat la sortida
+const diaActual = () => { const c = cfg.curses.find(haSortit); return c ? diaDe(dades.sortides[c.id]) : cfg.dia; };
+
+function rep(r) {
+  if (r.corredors) { versioCorredors = r.corredors.versio; posaInscrits(cfg, r.corredors.llista); }
+  dades = { ...r, sortides: { ...r.sortides, ...pendents() } }; desfase = r.desfase; rebut = Date.now();
+  $("#entrada").hidden = true; $("#cos").hidden = false;
+  pinta();
+}
+let enviant = false;
+async function enviaSortides() {
+  if (enviant || !codi) return;
+  enviant = true;
+  try {
+    while (Object.keys(pendents()).length) {
+      const p = pendents();
+      const r = await crida("organitzacio", { codi, versioCorredors, ops: Object.entries(p).map(([cursa, quan]) => ({ opId: nouId(), op: "sortida", cursa, hora: quan })) });
+      desa(SORTIDES, Object.fromEntries(Object.entries(pendents()).filter(([c, q]) => q !== p[c])));
+      rep(r);
+    }
+  } catch { pintaEstat(); /* es torna a provar sol */ } finally { enviant = false; }
+}
+function marcaSortides(noves) {
+  desa(SORTIDES, { ...pendents(), ...noves });
+  dades.sortides = { ...dades.sortides, ...noves };
+  document.activeElement?.blur();
+  pinta();
+  return enviaSortides();
+}
 
 async function actualitza(ops = []) {
   try {
     const r = await crida("organitzacio", { codi, versioCorredors, ops: ops.map((o) => ({ opId: nouId(), ...o })) });
-    if (r.corredors) { versioCorredors = r.corredors.versio; posaInscrits(cfg, r.corredors.llista); }
-    dades = r; desfase = r.desfase; rebut = Date.now();
-    $("#entrada").hidden = true; $("#cos").hidden = false;
-    pinta();
+    rep(r);
     return r.errors[0]?.error ?? null;
   } catch (e) {
     if (e.status === 401) { const havia = codi; codi = null; dades = null; localStorage.removeItem(CLAU); $("#cos").hidden = true; $("#entrada").hidden = false; $("#entrada p").textContent = havia ? "Aquest codi no és correcte" : ""; }
@@ -63,8 +96,19 @@ function vistaPassos() {
   <div class="taula"><table><thead><tr><th>Hora</th><th>Dorsal</th><th>Nom</th><th>Control</th><th></th></tr></thead><tbody>${l.slice(0, 200).map((p) => `<tr class="${p.anullat ? "anullat" : ""}"><td>${hora(p.hora)}</td><td><b>${p.dorsal}</b></td><td>${esc(nomDe(cfg, p.dorsal))}</td><td>${esc(nomPunt(p.punt))}${p.tipus === "retirat" ? ' · <span class="ret">Retirat</span>' : ""}${p.corregit ? " · corregit" : ""}${p.anullat ? " · anul·lat" : ""}</td><td><button class="boto petit" data-pas="${esc(p.id)}">Corregeix</button></td></tr>`).join("")}</tbody></table></div><p class="peu">${l.length} passos${l.length > 200 ? ", es mostren els 200 últims" : ""}</p>`;
 }
 
+// Un sol botó per a les curses que surten alhora
+function vistaSortida() {
+  const grups = Object.values(Object.groupBy(cfg.curses, (c) => c.sortida));
+  return grups.map((g) => {
+    const ids = g.map((c) => c.id).join(","), noms = esc(g.map((c) => c.nom).join(" i "));
+    if (!g.every(haSortit)) return `<button class="boto fosc surt" data-surt="${ids}">Surt ara<small>${noms}</small></button>`;
+    const hores = [...new Set(g.map((c) => hora(dades.sortides[c.id])))], falta = g.some((c) => pendents()[c.id]);
+    return `<div class="missatge ${falta ? "avis" : "be"} sortit"><span><b>${noms}: sortida a les ${hores.join(" i ")}</b> · ${quinDia(dades.sortides[g[0].id])}<br>${falta ? "Guardada en aquest aparell. S'enviarà sola: no tanquis la pàgina." : "Enviada"}</span><button class="boto petit" data-desfes="${ids}">Desfés</button></div>`;
+  }).join("");
+}
+
 function vistaConfiguracio() {
-  return `<section class="targeta"><h2>Hora real de sortida</h2><p>Si la cursa surt tard, canvia-la: els temps de tall i els temps de pas es tornen a calcular.</p>${cfg.curses.map((c) => `<form class="linia" data-sortida="${c.id}"><label>${esc(c.nom)}<input name="hora" value="${hora(dades.sortides[c.id] ?? c.sortida)}" required></label><button class="boto petit">Desa</button><span role="status"></span></form>`).join("")}</section>
+  return `<section class="targeta"><h2>Sortida</h2><p>Prem el botó en el moment de donar la sortida. No demana confirmació: si t'equivoques, prem «Desfés».</p>${vistaSortida()}<p>Per corregir-la a mà, escriu l'hora i prem «Desa»:</p>${cfg.curses.map((c) => `<form class="linia" data-sortida="${c.id}"><label>${esc(c.nom)}<input name="hora" value="${hora(dades.sortides[c.id] ?? c.sortida)}" required></label><button class="boto petit">Desa</button><span role="status">${haSortit(c) ? "" : `Prevista: ${quinDia(c.sortida)}`}</span></form>`).join("")}</section>
   <section class="targeta"><h2>Enllaços dels controls</h2><p>Cada voluntari ha d'obrir el del seu punt. Qui té l'enllaç hi pot apuntar passos: no el publiquis enlloc.</p><ul class="enllacos">${cfg.punts.map((p) => { const u = enllacControl(location.origin, p, dades.codis[p.id]); return `<li><strong>${esc(p.nom)}</strong><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a><button class="boto petit" data-copia="${esc(u)}">Copia</button></li>`; }).join("")}</ul></section>
   <section class="targeta"><h2>Fulls per imprimir</h2><p>Un full per control amb el QR i les instruccions, i graelles de paper per si falla un mòbil. Si canvies els codis, cal tornar a imprimir els QR.</p>${location.protocol === "https:" ? "" : `<p class="missatge avis">Aquests QR només servirien en aquest ordinador. Per imprimir els bons, obre l'organització des de la web publicada.</p>`}<div class="accions esquerra"><button class="boto petit fosc" data-imprimeix="qr">Imprimeix els QR</button><button class="boto petit" data-imprimeix="graelles">Imprimeix les graelles</button></div></section>`;
 }
@@ -108,6 +152,13 @@ document.addEventListener("click", async (e) => {
   else if ("tanca" in d) $("#dialeg").close();
   else if (d.filtre) { filtre = d.filtre; pinta(); }
   else if (d.anulla) { const err = await actualitza([{ op: d.op, id: d.anulla }]); if (err) $("#dialeg [role=alert]").textContent = err; else $("#dialeg").close(); }
+  else if (d.surt) {
+    const quan = new Date(ara()).toISOString();
+    marcaSortides(Object.fromEntries(d.surt.split(",").map((id) => [id, quan])));
+  }
+  else if (d.desfes) {
+    if (confirm("Esborrem l'hora de sortida i tornem a la prevista?")) marcaSortides(Object.fromEntries(d.desfes.split(",").map((id) => [id, cfg.curses.find((c) => c.id === id).sortida])));
+  }
   else if (d.copia) { try { await navigator.clipboard.writeText(d.copia); b.textContent = "Copiat"; } catch { b.textContent = "No s'ha pogut copiar"; } }
   else if (d.imprimeix) {
     $("#fulls").innerHTML = d.imprimeix === "qr" ? fullsQr(cfg, dades.codis, dades.sortides, location.origin) : graelles(cfg, dades.sortides);
@@ -125,11 +176,12 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.closest("#entrada")) { codi = v.codi.trim().toUpperCase(); desa(CLAU, codi); const err = await actualitza(); if (err && codi) $("#entrada p").textContent = err; return; }
-  const quan = horaDelDia(cfg, v.hora);
+  const pas = dades.passos.find((x) => x.id === f.dataset.forma);
+  const quan = horaDelDia({ ...cfg, dia: pas ? diaDe(pas.hora) : diaActual() }, v.hora);
   const avisa = (t) => { ($("[role=alert]", f) ?? $("[role=status]", f)).textContent = t; };
   if (!quan) return avisa("Escriu l'hora així: 10:32 o 10:32:05");
-  if (f.dataset.sortida) { document.activeElement.blur(); const err = await actualitza([{ op: "sortida", cursa: f.dataset.sortida, hora: quan }]); const nou = $(`[data-sortida="${f.dataset.sortida}"] [role=status]`); if (nou) nou.textContent = err ?? "Desat"; return; }
-  const p = dades.passos.find((x) => x.id === f.dataset.forma);
+  if (f.dataset.sortida) { marcaSortides({ [f.dataset.sortida]: quan }); return; }
+  const p = pas;
   const err = await actualitza([p ? { op: "corregir", id: p.id, dorsal: Number(v.dorsal), hora: quan } : { op: "afegir", pas: { id: nouId(), punt: v.punt, dorsal: Number(v.dorsal), hora: quan, tipus: v.tipus } }]);
   if (err) avisa(err); else $("#dialeg").close();
 });
@@ -138,6 +190,7 @@ cfg = await fetch("/data/cursa.json").then((r) => r.json());
 $("#nom").textContent = cfg.nom;
 setInterval(() => { if (rebut) $("#rellotge").textContent = hora(ara()); pintaEstat(); }, 500);
 setInterval(() => { if (codi && !document.hidden) actualitza(); }, 15000);
+setInterval(enviaSortides, 3000);
 document.addEventListener("visibilitychange", () => { if (codi && !document.hidden) actualitza(); });
 if (codi) actualitza(); else $("#entrada").hidden = false;
 addEventListener("hashchange", () => location.reload()); // l'enllaç amb codi, obert en la mateixa pestanya

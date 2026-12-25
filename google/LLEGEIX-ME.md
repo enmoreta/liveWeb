@@ -22,6 +22,18 @@ Rep els passos dels controls i serveix els resultats. S'ha de crear **amb el com
 
 `npm run google` i obre els enllaços de la pestanya **Enllaços**. Quan la web sigui publicada, canvia allà l'adreça de la cel·la B1 i tots els enllaços canvien sols.
 
+## Fer una prova qualsevol dia
+
+1. **Cursa → Arxiva els passos i comença de zero**, i després **Obre el directe públic**.
+2. Apunta uns quants dorsals a l'accés a la sortida.
+3. A l'organització, **Controls i sortides → Surt ara**.
+4. Apunta passos als altres controls i mira el directe (triga fins a un minut i mig).
+5. En acabar, torna a arxivar: es tanca el directe i la sortida torna a ser la prevista.
+
+## Donar la sortida
+
+Una sola persona, amb la pàgina de l'organització oberta des d'abans a **Controls i sortides**, prem **Surt ara** en dir «ja». Marca la Trail i l'Exprés alhora. Si no hi ha cobertura, l'hora queda guardada al mòbil i s'envia sola. Si es prem per error, «Desfés».
+
 ## Durant la cursa
 
 - El full es pot mirar, però **no s'hi ha de corregir res a mà**: es fa des de la pantalla d'organització.

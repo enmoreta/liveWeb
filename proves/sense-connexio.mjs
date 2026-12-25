@@ -15,15 +15,17 @@ if (!edge) { console.error("No trobo l'Edge"); process.exit(1); }
 const cfg = JSON.parse(await readFile(new URL("../public/data/cursa.json", import.meta.url), "utf8"));
 const ambGoogle = process.argv.includes("google");
 const PORT = ambGoogle ? 5187 : 5189, DEPURA = ambGoogle ? 9337 : 9339, base = `http://localhost:${PORT}`;
-let llegeixPassos, CODI, creats;
+let llegeixPassos, llegeixSortides, CODI, ORG = "ORG", creats;
 if (ambGoogle) {
   const g = await creaGoogle(); g.ctx.prepara();
-  CODI = g.codis().punts["sant-pere"];
+  CODI = g.codis().punts["sant-pere"]; ORG = g.codis().organitzacio;
+  llegeixSortides = () => g.envia({ accio: "organitzacio", codi: ORG }).sortides;
   llegeixPassos = () => g.envia({ accio: "organitzacio", codi: g.codis().organitzacio }).passos;
   creats = () => [[creaServidor(null, `http://localhost:${PORT - 1}/exec`), PORT], [servidorGoogle(g), PORT - 1]];
 } else {
   const passos = []; CODI = "CODI"; llegeixPassos = () => passos;
   const magatzem = creaMagatzem({ cfg, passos, codis: { organitzacio: "ORG", punts: { "sant-pere": CODI } } });
+  llegeixSortides = async () => (await magatzem.organitzacio({ codi: "ORG" })).cos.sortides;
   creats = () => [[creaServidor(magatzem), PORT]];
 }
 const engega = () => Promise.all(creats().map(([s, p]) => new Promise((si) => s.listen(p, "127.0.0.1", () => si(s)))));
@@ -71,6 +73,30 @@ try {
   assert.deepEqual(llegeixPassos().map((p) => p.dorsal), [12, 34, 205]);
   assert.ok(Math.abs(Date.parse(llegeixPassos()[1].hora) - apuntat) < 1500, "l'hora ha de ser la de prémer, no la d'enviar");
   console.log("✔ en tornar la connexió s'envien sols, amb l'hora bona i sense repetits");
+
+  await cdp("Page.navigate", { url: `${base}/organitzacio/#codi=${ORG}` });
+  await fins("document.querySelector('#estat')?.textContent === 'Al dia'", "obrir l'organització");
+  await js("document.querySelector('[data-p=configuracio]').click()");
+  await atura(servidor);
+  assert.equal(await js("document.querySelectorAll('[data-surt]').length"), 1);
+  await js("document.querySelector('[data-surt]').click()");
+  const surt = Date.now();
+  await fins("document.querySelector('.sortit.avis') !== null", "guardar la sortida sense connexió");
+  await espera(4000);
+  servidor = await engega();
+  await fins("document.querySelector('.sortit.be') !== null", "enviar la sortida en tornar la connexió");
+  const s = await llegeixSortides();
+  assert.equal(s.trail, s.expres);
+  assert.ok(Math.abs(Date.parse(s.trail) - surt) < 1500, "l'hora de sortida ha de ser la de prémer");
+  // Les hores escrites a mà són del dia de la prova, no del de la cursa
+  await js("const f = document.querySelector('[data-sortida=trail]'); f.hora.value = '00:00:01'; f.querySelector('button').click()");
+  await espera(2500);
+  assert.ok(surt - Date.parse((await llegeixSortides()).trail) < 864e5 && Date.parse((await llegeixSortides()).trail) <= surt);
+  await js("window.confirm = () => true; document.querySelector('[data-desfes]').click()");
+  await fins("document.querySelector('[data-surt]') !== null", "desfer la sortida");
+  await espera(2500);
+  assert.equal((await llegeixSortides()).trail, cfg.curses[0].sortida);
+  console.log("✔ «Surt ara» marca les dues curses alhora, també sense connexió, i es pot desfer");
   ws.close();
 } finally {
   nav.kill();
