@@ -41,6 +41,7 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 
 - `public/data/cursa.json`: curses, dorsals, punts, km i temps de tall (en minuts). **Els dorsals (Trail 1–100, Exprés 101–300) són provisionals.** Els km i els talls surten de `curses.json` del Trail; si allà canvien, també s'han de canviar aquí.
 - `public/js/logica.js`: les regles. Les fan servir les pantalles i el servidor.
+- `public/js/fulls.js`: els fulls per imprimir (a l'organització, «Controls i sortides»): els QR amb instruccions i les graelles de paper. `qr.js` fa els QR dins del navegador, perquè els codis no passin per cap servei extern.
 - `public/js/comu.js`, funció `crida`: l'únic lloc que sap on són les dades.
 - `public/js/operacions.js`: els canvis als passos. També va dins del full de Google.
 - `public/data/servidor.json`: l'adreça del full de Google. Buida, les pantalles van contra el servidor de proves.
@@ -53,6 +54,5 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 ## Pendent
 
 - Confirmar els dorsals de cada cursa i si hi ha control a l'arribada.
-- QR dels controls, full d'instruccions i graella de paper per als voluntaris.
 - Provar-ho amb mòbils de debò als tres avituallaments.
 - Directe públic: Google només atén 30 peticions alhora, o sigui que el públic no pot consultar el full directament, caldrà una còpia dels resultats. I l'enllaç des de la web del Trail.

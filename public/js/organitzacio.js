@@ -1,6 +1,7 @@
 // Pantalla de l'organització: qui ha passat, qui falta i correccions
 import { corredors, resum, csv, cursaDe, hora, horaCurta, horaDelDia, durada } from "./logica.js";
 import { $, esc, nouId, llegeix, desa, crida, parametres, registraSW } from "./comu.js";
+import { enllacControl, fullsQr, graelles } from "./fulls.js";
 
 const CLAU = "live-organitzacio";
 if (parametres().codi) desa(CLAU, parametres().codi);
@@ -60,7 +61,8 @@ function vistaPassos() {
 
 function vistaConfiguracio() {
   return `<section class="targeta"><h2>Hora real de sortida</h2><p>Si la cursa surt tard, canvia-la: els temps de tall i els temps de pas es tornen a calcular.</p>${cfg.curses.map((c) => `<form class="linia" data-sortida="${c.id}"><label>${esc(c.nom)}<input name="hora" value="${hora(dades.sortides[c.id] ?? c.sortida)}" required></label><button class="boto petit">Desa</button><span role="status"></span></form>`).join("")}</section>
-  <section class="targeta"><h2>Enllaços dels controls</h2><p>Cada voluntari ha d'obrir el del seu punt. Qui té l'enllaç hi pot apuntar passos: no el publiquis enlloc.</p><ul class="enllacos">${cfg.punts.map((p) => { const u = `${location.origin}/control/#punt=${p.id}&codi=${dades.codis[p.id]}`; return `<li><strong>${esc(p.nom)}</strong><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a><button class="boto petit" data-copia="${esc(u)}">Copia</button></li>`; }).join("")}</ul></section>`;
+  <section class="targeta"><h2>Enllaços dels controls</h2><p>Cada voluntari ha d'obrir el del seu punt. Qui té l'enllaç hi pot apuntar passos: no el publiquis enlloc.</p><ul class="enllacos">${cfg.punts.map((p) => { const u = enllacControl(location.origin, p, dades.codis[p.id]); return `<li><strong>${esc(p.nom)}</strong><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a><button class="boto petit" data-copia="${esc(u)}">Copia</button></li>`; }).join("")}</ul></section>
+  <section class="targeta"><h2>Fulls per imprimir</h2><p>Un full per control amb el QR i les instruccions, i graelles de paper per si falla un mòbil. Si canvies els codis, cal tornar a imprimir els QR.</p>${location.protocol === "https:" ? "" : `<p class="missatge avis">Aquests QR només servirien en aquest ordinador. Per imprimir els bons, obre l'organització des de la web publicada.</p>`}<div class="accions esquerra"><button class="boto petit fosc" data-imprimeix="qr">Imprimeix els QR</button><button class="boto petit" data-imprimeix="graelles">Imprimeix les graelles</button></div></section>`;
 }
 
 function pinta() {
@@ -103,6 +105,11 @@ document.addEventListener("click", async (e) => {
   else if (d.filtre) { filtre = d.filtre; pinta(); }
   else if (d.anulla) { const err = await actualitza([{ op: d.op, id: d.anulla }]); if (err) $("#dialeg [role=alert]").textContent = err; else $("#dialeg").close(); }
   else if (d.copia) { try { await navigator.clipboard.writeText(d.copia); b.textContent = "Copiat"; } catch { b.textContent = "No s'ha pogut copiar"; } }
+  else if (d.imprimeix) {
+    $("#fulls").innerHTML = d.imprimeix === "qr" ? fullsQr(cfg, dades.codis, dades.sortides, location.origin) : graelles(cfg, dades.sortides);
+    await Promise.all([...$("#fulls").querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
+    print();
+  }
   else if ("excel" in d) {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv(cfg, corredors(cfg, dades.passos, dades.sortides), dades.sortides)], { type: "text/csv;charset=utf-8" })), download: `passos-${cfg.dia}.csv` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
