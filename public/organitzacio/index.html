@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organització · Controls de pas</title><meta name="robots" content="noindex"><meta name="theme-color" content="#1d372d">
+<link rel="icon" href="/img/logo-cursa.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/live.css"></head>
+<body class="org">
+<header class="barra"><div><strong>Controls de pas</strong><span id="nom"></span></div><div class="dreta"><time id="rellotge">--:--:--</time><span id="estat" class="estat" role="status"></span></div></header>
+<main id="entrada" class="entrada" hidden><h1>Organització</h1><form><label>Codi<input name="codi" autocomplete="off" autocapitalize="characters" required></label><button class="boto fosc">Entra</button><p role="alert"></p></form></main>
+<main id="cos" hidden>
+  <nav class="pestanyes" id="pestanyes"><button data-p="resum">Resum</button><button data-p="corredors">Corredors</button><button data-p="passos">Passos</button><button data-p="configuracio">Controls i sortides</button></nav>
+  <div id="vista"></div>
+</main>
+<dialog id="dialeg"></dialog>
+<script type="module" src="/js/organitzacio.js"></script>
+</body></html>

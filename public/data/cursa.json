@@ -1,0 +1,15 @@
+{
+  "nom": "Trail Balcó de l'Empordà 2027",
+  "dia": "2027-02-21",
+  "curses": [
+    { "id": "trail", "nom": "Trail", "km": 19, "sortida": "2027-02-21T09:00:00+01:00", "dorsals": [1, 100], "color": "#dc2626" },
+    { "id": "expres", "nom": "Exprés", "km": 12, "sortida": "2027-02-21T09:00:00+01:00", "dorsals": [101, 300], "color": "#ca8a04" }
+  ],
+  "punts": [
+    { "id": "sortida", "nom": "Accés a la sortida", "curt": "Sortida", "tipus": "acces", "curses": { "trail": { "km": 0 }, "expres": { "km": 0 } } },
+    { "id": "sant-pere", "nom": "Sant Pere de Rodes", "curt": "Sant Pere", "curses": { "trail": { "km": 6.5, "tall": 95 }, "expres": { "km": 6.5, "tall": 95 } } },
+    { "id": "sant-onofre", "nom": "Sant Onofre", "curt": "St. Onofre", "curses": { "trail": { "km": 10, "tall": 165 } } },
+    { "id": "margalla", "nom": "Bosc de la Margalla", "curt": "Margalla", "curses": { "trail": { "km": 14, "tall": 240 }, "expres": { "km": 9.5, "tall": 240 } } },
+    { "id": "arribada", "nom": "Arribada", "curt": "Arribada", "tipus": "arribada", "curses": { "trail": { "km": 19, "tall": 300 }, "expres": { "km": 12, "tall": 300 } } }
+  ]
+}

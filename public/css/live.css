@@ -1,0 +1,89 @@
+:root{--fosc:#1d372d;--verd:#34664f;--clar:#dfece4;--fons:#faf8f5;--terra:#a8461f;--vora:#d5ddd8;--text:#0f1f19;--suau:#4d6358}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fons);color:var(--text);font:16px/1.45 "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #df7742;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+small{font-size:.8rem;color:var(--suau);font-weight:400}
+.barra{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--fosc);color:#fff;padding:10px max(16px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top))}
+.barra strong{display:block;font-size:1.1rem;line-height:1.2}
+.barra span{font-size:.85rem;color:#c0d9ca}
+.barra .dreta{text-align:right;white-space:nowrap}
+.barra time{display:block;font-weight:700;font-variant-numeric:tabular-nums}
+.barra .estat{display:inline-block;padding:1px 9px;border-radius:99px;font-weight:600;white-space:normal}
+.barra .be{background:#c0e6cf;color:#123524}.barra .avis{background:#fcdc4d;color:#3d2f00}.barra .mal{background:#ffd9d2;color:#7a1408}
+.boto{border:1px solid var(--verd);background:#fff;border-radius:10px;padding:12px 18px;font-weight:600}
+.boto.petit{padding:8px 12px;font-size:.9rem}
+.boto.fosc{background:var(--fosc);border-color:var(--fosc);color:#fff}
+.boto.perill{border-color:#b42318;color:#b42318;margin-right:auto}
+.entrada{max-width:420px;margin:12vh auto 0;padding:0 20px;text-align:center}
+.entrada p{margin-top:12px}.entrada label{display:block;margin:20px 0 12px;text-align:left;font-weight:600}
+.entrada input{display:block;width:100%;margin-top:4px;padding:12px;border:1px solid var(--verd);border-radius:10px;text-transform:uppercase}
+.entrada [role=alert],.mal[role=alert]{color:#b42318}
+i{font-style:normal}
+
+/* Voluntaris */
+.control{overscroll-behavior:none}
+.control #cos{max-width:460px;margin:0 auto;padding:10px 14px 30px}
+.missatge{border-radius:10px;padding:9px 12px;background:var(--clar);font-weight:600;min-height:44px}
+.missatge.be{background:#c0e6cf}.missatge.avis{background:#fdec8a}.missatge.mal{background:#ffd9d2}
+.dorsal{display:block;height:84px;line-height:84px;text-align:center;font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:2px}
+.dorsal:empty::before{content:"—";color:#b9c7bf}
+.teclat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;user-select:none;-webkit-user-select:none}
+.teclat button{min-height:62px;border:1px solid var(--vora);border-radius:12px;background:#fff;font-size:1.8rem;font-weight:700}
+.teclat button:active{background:var(--clar)}
+.teclat .t-retirat{font-size:1rem;color:#b42318;border-color:#e4aaa2}
+.teclat .t-apunta{grid-column:1/-1;min-height:70px;background:var(--verd);border-color:var(--verd);color:#fff;font-size:1.6rem}
+.teclat .t-apunta:active{background:var(--fosc)}
+.confirma{position:fixed;inset:auto 0 0;z-index:6;background:#fff;padding:18px 16px max(22px,env(safe-area-inset-bottom));border-top:4px solid #fbc824;box-shadow:0 -8px 30px #0004;font-size:1.15rem;font-weight:600}
+.confirma div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.control h2{font-size:1rem;margin:20px 0 4px}
+.passos{list-style:none;margin:0;padding:0}
+.passos li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--vora)}
+.passos b{min-width:58px;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.passos span{flex:1}.passos small{display:block;font-variant-numeric:tabular-nums}
+.passos i,h2 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.passos em{font-style:normal;color:#b42318;font-weight:600}
+.anullat b,.anullat span,.anullat td:not(:last-child){text-decoration:line-through;opacity:.55}
+.buit{color:var(--suau)}
+@media (max-height:640px){.dorsal{height:62px;line-height:62px;font-size:54px}.teclat button{min-height:50px}.teclat .t-apunta{min-height:56px}}
+
+/* Organització */
+.org #cos{max-width:1200px;margin:0 auto;padding:14px 16px 40px}
+.pestanyes{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
+.pestanyes button{border:0;background:none;padding:9px 14px;border-radius:99px;font-weight:600;white-space:nowrap}
+.pestanyes [aria-current=true]{background:var(--clar)}
+.targeta{background:#fff;border:1px solid var(--vora);border-radius:14px;padding:16px;margin-bottom:16px}
+.targeta h2{font-size:1.25rem}.targeta h2 small{margin-left:10px}
+.xifres{display:flex;flex-wrap:wrap;gap:8px 30px;margin:10px 0 14px}
+.xifres dt{font-size:.85rem;color:var(--suau)}.xifres dd{margin:0;font-size:1.7rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.punts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.punts article{border:1px solid var(--vora);border-radius:12px;padding:12px}
+.punts .alarma{border:2px solid #b42318;background:#fff6f4}
+.punts h3{font-size:1rem}.punts p{font-size:.85rem;color:var(--suau)}
+.punts .gran{font-size:1.6rem;font-weight:700;color:var(--text);margin:4px 0}
+.tall{margin-left:6px}.tall.a-prop{background:#fdec8a;color:#3d2f00;padding:1px 6px;border-radius:6px;font-weight:600}.tall.passat{background:#b42318;color:#fff;padding:1px 6px;border-radius:6px;font-weight:600}
+.nums{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.num{border:1px solid var(--vora);background:var(--fons);border-radius:7px;padding:4px 8px;min-width:42px;font-weight:700;font-variant-numeric:tabular-nums}
+.punts .ret,.punts .ret-no{margin-top:8px}.ret{color:#b42318}
+.alertes{list-style:none;padding:0;margin:10px 0 0}.alertes li{display:flex;gap:10px;align-items:center;padding:5px 0}
+.eines{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.eines input{padding:9px 12px;border:1px solid var(--verd);border-radius:10px;width:170px;background:#fff}
+.filtres{display:flex;flex-wrap:wrap;gap:6px}
+.taula{overflow-x:auto;background:#fff;border:1px solid var(--vora);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #eaefec;white-space:nowrap}
+th{font-size:.82rem;color:var(--suau)}tr[data-corredor]{cursor:pointer}tr[data-corredor]:hover{background:#f2f7f4}
+.peu{color:var(--suau);font-size:.85rem;margin-top:8px}
+.linia{display:flex;gap:10px;align-items:end;margin-top:12px}
+.org label{display:block;font-weight:600;font-size:.9rem}
+.org .linia input,dialog input,dialog select,dialog output{display:block;margin-top:3px;padding:9px 11px;border:1px solid var(--verd);border-radius:9px;background:#fff;font-weight:400;width:100%}
+dialog output{border-color:transparent;padding-left:0}
+.enllacos{list-style:none;padding:0;margin:10px 0 0}.enllacos li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--vora)}
+.enllacos a{grid-column:1;overflow-wrap:anywhere;font-size:.88rem;color:var(--terra)}.enllacos button{grid-column:2;grid-row:1/3}
+dialog{border:0;border-radius:16px;padding:20px;width:min(460px,calc(100vw - 24px));box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0f1f1999}
+dialog h2{font-size:1.25rem;margin-bottom:12px}dialog form label{margin-top:12px}
+.accions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}

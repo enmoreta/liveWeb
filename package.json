@@ -1,0 +1,14 @@
+{
+  "name": "live-balcoemporda",
+  "private": true,
+  "type": "module",
+  "description": "Controls de pas i seguiment en directe del Trail Balcó de l'Empordà (live.balcoemporda.cat)",
+  "scripts": {
+    "prova": "node eines/servidor.mjs --simulacio",
+    "buit": "node eines/servidor.mjs",
+    "google": "node eines/servidor.mjs --google",
+    "codi-google": "node eines/codi-google.mjs",
+    "test": "node --test proves/*.test.mjs",
+    "test:navegador": "node proves/sense-connexio.mjs"
+  }
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de pas</title><meta name="robots" content="noindex"><meta name="theme-color" content="#1d372d">
+<link rel="icon" href="/img/logo-cursa.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/live.css"></head>
+<body class="control">
+<header class="barra"><div><strong id="punt">Control de pas</strong><span id="comptador"></span></div><div class="dreta"><time id="rellotge">--:--:--</time><span id="estat" class="estat" role="status"></span></div></header>
+<main id="cos" hidden>
+  <p id="missatge" class="missatge" role="status" aria-live="polite">Escriu el dorsal i prem Apunta</p>
+  <output id="dorsal" class="dorsal" aria-label="Dorsal"></output>
+  <div id="teclat" class="teclat">
+    <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button>
+    <button data-t="retirat" class="t-retirat">Retirat</button><button>0</button><button data-t="esborra" aria-label="Esborra l'última xifra">⌫</button>
+    <button data-t="apunta" class="t-apunta">Apunta</button>
+  </div>
+  <section id="confirma" class="confirma" hidden><p></p><div><button data-c="si" class="boto fosc"></button><button data-c="no" class="boto">Cancel·la</button></div></section>
+  <h2>Últims apuntats</h2>
+  <ol id="llista" class="passos"></ol>
+</main>
+<main id="error" class="entrada" hidden></main>
+<script type="module" src="/js/control.js"></script>
+</body></html>
