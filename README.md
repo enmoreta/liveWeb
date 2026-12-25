@@ -23,7 +23,7 @@ Surt una cursa inventada, com si fossin les 11:15 del dia de la cursa, i els enl
 
 ## Pantalles
 
-- **`/`**, el directe públic: buscar i seguir corredors pel dorsal o pel nom, passos, hora prevista i classificació provisional. S'obre i es tanca des del menú **Cursa** del full. No diu mai que algú s'ha retirat ni que «falta»: només «sense registre» o «encara sense cap pas registrat», i als retirats no els posa hora prevista.
+- **`/`**, el directe públic: buscar i seguir corredors pel dorsal o pel nom, passos, hora prevista i classificació provisional. S'obre i es tanca des del menú **Cursa** del full. Diu qui s'ha retirat (surt al final de la classificació, sense posició), qui ha sortit i encara no ha passat per cap control, i qui no consta a la sortida. No diu mai que algú «falta» en un control: només «sense registre».
 - **`/control/`**, per al mòbil dels voluntaris. L'enllaç porta el punt i el codi. Cada pas es desa primer al mòbil amb l'hora de prémer, i s'envia de seguida o quan torna la connexió. Avisa si el dorsal està repetit, no ha sortit, és d'una altra cursa o constava com a retirat. Només demana confirmació si és repetit o retirat: els altres es desen igualment.
 - **`/organitzacio/`**, amb codi. Resum per cursa i punt, qui falta, passos per revisar, correccions, hora real de sortida, enllaços dels controls i descàrrega per a l'Excel (CSV).
 

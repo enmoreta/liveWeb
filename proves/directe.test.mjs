@@ -23,6 +23,11 @@ test("els anul·lats no hi són, val el primer pas i compta l'hora real de sorti
   const c = trail([pas(1, "sant-pere", "10:05"), pas(1, "sant-pere", "10:00"), pas(2, "sant-pere", "09:50", { anullat: true })], { trail: h("09:10") });
   assert.deepEqual(c.corredors.map((x) => [x.dorsal, x.temps[0]]), [[1, 50 * 60000]]);
 });
+test("els retirats van al final i sense posició, i qui només ha sortit hi és", () => {
+  const c = trail([pas(1, "sortida", "08:50"), pas(1, "sant-pere", "09:40"), pas(1, "sant-onofre", "10:10", { tipus: "retirat" }), pas(2, "sortida", "08:51"), pas(2, "sant-pere", "09:50"), pas(3, "sortida", "08:52")]);
+  assert.deepEqual(c.corredors.map((x) => [x.dorsal, x.posicio, x.retirat, x.sortit]), [[2, 1, false, true], [3, null, false, true], [1, null, true, true]]);
+  assert.equal(c.corredors[2].posicions[0], 1); // a Sant Pere hi va passar primer
+});
 test("l'hora prevista necessita tres corredors i no surt si ja ha passat", () => {
   const p = [pas(9, "sant-pere", "10:00")];
   for (const d of [1, 2, 3]) {
@@ -37,7 +42,7 @@ test("l'hora prevista necessita tres corredors i no surt si ja ha passat", () =>
   assert.equal(previst(r, r.corredors.find((y) => y.dorsal === 9), Date.parse(h("10:06"))), null);
   assert.deepEqual(dadesDirecte(cfg, [pas(9, "sant-pere", "10:05", { tipus: "retirat" }), pas(9, "sant-onofre", "10:40")], {}).sensePrevisio, []);
 });
-test("el directe del full: tancat per defecte, sense retirats ni identificadors, i des de la memòria cau", async () => {
+test("el directe del full: tancat per defecte, sense identificadors, i des de la memòria cau", async () => {
   const g = await creaGoogle(); g.ctx.prepara();
   assert.equal(g.llegeix({ que: "directe" }).obert, false);
   const passos = simula(cfg).map((p, i) => ({ ...p, id: `passada-${i}-xx` }));

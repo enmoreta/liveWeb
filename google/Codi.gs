@@ -66,7 +66,7 @@ function aplicaOp(cfg, passos, op, punt = null) {
 }
 
 // El que veu el públic: per a cada dorsal, el segon en què va passar per cada punt (0 si no hi consta).
-// Aquí no hi surt cap identificador. Els retirats no es diuen, però van a sensePrevisio: ningú no els ha d'esperar al punt següent.
+// Aquí no hi surt cap identificador. A sensePrevisio hi van els retirats.
 // inscrits: [{ dorsal, nom, cursa, public }]. Els noms només hi van si ambNoms, i mai els de qui no hi vol sortir.
 function dadesDirecte(cfg, passos, sortides, inscrits = [], ambNoms = false) {
   const per = {}, darrer = {};

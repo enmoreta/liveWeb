@@ -50,7 +50,7 @@ function cami(punts, ultim, cursa) {
   const fet = [...perfil.filter((p) => p[0] < fins), [fins, alt(fins)]];
   return `<div class="perfil" aria-hidden="true"><div class="dibuix"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
   <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"></i>`).join("")}</div>
-  <div class="noms">${punts.map((q) => `<small class="${q.km === total ? "final" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
+  <div class="noms">${punts.map((q) => `<small class="${q.km === total ? "final" : q.km === 0 ? "inici" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
 }
 
 function fitxa(dorsal) {
@@ -59,26 +59,30 @@ function fitxa(dorsal) {
   const botons = `<div class="accions"><button class="boto petit ${segueix ? "" : "fosc"}" data-segueix="${dorsal}" aria-pressed="${segueix}">${segueix ? "★ Deixa de seguir" : "☆ Segueix"}</button><button class="boto petit" data-comparteix="${dorsal}">Comparteix</button>${segueix ? "" : `<button class="boto petit" data-tanca>Tanca</button>`}</div>`;
   const cap = `<h2><span class="dors">${dorsal}</span><span class="qui">${esc(nomDe(cfg, dorsal))}${de ? `<small><i style="background:${de.color}"></i>${esc(de.nom)}</small>` : ""}</span></h2>`;
   if (!de) return `<article class="targeta fitxa">${cap}<p>Aquest dorsal no és de cap cursa amb seguiment. La Mini i la Marxa no en tenen.</p><div class="accions"><button class="boto petit" data-tanca>Tanca</button></div></article>`;
-  if (!x || x.ultim < 0) return `<article class="targeta fitxa">${cap}<p>${ara() < c.inici ? `La cursa surt a les ${horaCurta(c.inici)}.` : "Encara sense cap pas registrat."}</p>${botons}</article>`;
+  const sol = (html) => `<article class="targeta fitxa">${cap}${html}${botons}</article>`;
+  if (ara() < c.inici) return sol(`<p>${x?.sortit ? "Ja ha passat pel control de sortida. " : ""}La cursa surt a les ${horaCurta(c.inici)}.</p>`);
+  // El control de sortida se'n pot haver deixat algun: no es pot assegurar que no hagi sortit
+  if (!x?.sortit) return sol(`<p class="gran">No consta a la sortida</p><p>No ha passat pel control de sortida. Segurament no ha pres la sortida.</p>`);
   const fi = x.ultim === c.ruta.length - 1, p = previst(c, x, ara());
-  const punts = c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i] }));
+  const punts = [{ nom: "Sortida", curt: "Sortida", km: 0, t: 0, pos: "" }, ...c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i] }))];
+  const on = punts[x.ultim + 1];
   return `<article class="targeta fitxa">${cap}
-  <p class="gran">${fi ? `Ha arribat! ${durada(x.temps.at(-1))}` : `${esc(punts[x.ultim].nom)} · ${durada(x.temps[x.ultim])}`}</p>
-  <p>Posició provisional: <b>${x.posicio}</b>${p ? ` · ${p.punt.tipus === "arribada" ? "arribada prevista" : `previst a ${esc(p.punt.nom)}`} cap a les <b>${horaCurta(p.hora)}</b>` : ""}</p>
-  ${cami(punts, x.ultim, c.cursa)}
-  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td>${esc(q.nom)} <small>km ${km(q.km)}</small></td>${q.t === null ? `<td colspan="3">${i < x.ultim ? "sense registre" : ""}</td>` : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${botons}</article>`;
+  <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
+  <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}${p ? ` · ${p.punt.tipus === "arribada" ? "arribada prevista" : `previst a ${esc(p.punt.nom)}`} cap a les <b>${horaCurta(p.hora)}</b>` : ""}</p>
+  ${cami(punts, x.ultim + 1, c.cursa)}
+  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td>${esc(q.nom)} <small>km ${km(q.km)}</small></td>${q.t === null ? `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>` : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${botons}</article>`;
 }
 
 function classificacio() {
   const c = curses.find((x) => x.cursa.id === cursa), i = c.ruta.findIndex((p) => p.id === punt);
   const general = i < 0;
-  const llista = general ? c.corredors.filter((x) => x.ultim >= 0) : c.corredors.filter((x) => x.temps[i] !== null).sort((a, b) => a.posicions[i] - b.posicions[i]);
+  const llista = general ? (ara() < c.inici ? [] : c.corredors.filter((x) => x.sortit)) : c.corredors.filter((x) => x.temps[i] !== null).sort((a, b) => a.posicions[i] - b.posicions[i]);
   const filtres = `<div class="filtres" role="group" aria-label="Control"><button class="boto petit ${general ? "fosc" : ""}" data-punt="general">General</button>${c.ruta.map((p, k) => `<button class="boto petit ${k === i ? "fosc" : ""}" data-punt="${p.id}">${esc(p.curt)} <small>${c.corredors.filter((x) => x.temps[k] !== null).length}</small></button>`).join("")}</div>`;
   if (!llista.length) return `${filtres}<p class="targeta">${ara() < c.inici ? `La ${esc(c.cursa.nom)} surt a les ${horaCurta(c.inici)}.`.replace("La Exprés", "L'Exprés") : "Encara no hi ha cap pas registrat."}</p>`;
   const s = new Set(seguits());
   return `${filtres}<div class="taula"><table><thead><tr><th>Pos.</th><th>${ambNoms() ? "Corredor" : "Dorsal"}</th>${general ? "<th>Últim control</th>" : ""}<th>Temps</th></tr></thead><tbody>${(tots ? llista : llista.slice(0, 30)).map((x) => {
     const k = general ? x.ultim : i;
-    return `<tr data-obre="${x.dorsal}" tabindex="0" class="${s.has(x.dorsal) ? "seguit" : ""}"><td>${general ? x.posicio : x.posicions[i]}</td><td class="corredor"><b>${x.dorsal}</b>${s.has(x.dorsal) ? " ★" : ""}${nomDe(cfg, x.dorsal) ? ` <span>${esc(nomDe(cfg, x.dorsal))}</span>` : ""}</td>${general ? `<td>${esc(c.ruta[k].curt)}</td>` : ""}<td>${durada(x.temps[k])}</td></tr>`;
+    return `<tr data-obre="${x.dorsal}" tabindex="0" class="${s.has(x.dorsal) ? "seguit" : ""}"><td>${general ? x.posicio ?? "–" : x.posicions[i]}</td><td class="corredor"><b>${x.dorsal}</b>${s.has(x.dorsal) ? " ★" : ""}${nomDe(cfg, x.dorsal) ? ` <span>${esc(nomDe(cfg, x.dorsal))}</span>` : ""}</td>${general ? `<td>${esc(c.ruta[k]?.curt ?? "Sortida")}${x.retirat ? ` <span class="retirada">Retirada</span>` : ""}</td>` : ""}<td>${k < 0 || (general && x.retirat) ? "" : durada(x.temps[k])}</td></tr>`;
   }).join("")}</tbody></table></div>${llista.length > 30 ? `<button class="boto petit mes" data-tots>${tots ? "Mostra'n menys" : `Mostra'ls tots (${llista.length})`}</button>` : ""}`;
 }
 
