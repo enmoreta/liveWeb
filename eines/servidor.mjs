@@ -72,7 +72,7 @@ export function creaServidor(magatzem, google = magatzem ? "" : null) {
       if (ruta.endsWith("/")) ruta += "index.html";
       const fitxer = path.join(base, path.normalize(ruta));
       if (!fitxer.startsWith(base + path.sep)) return res.writeHead(403).end();
-      if (!existsSync(fitxer)) return res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("No trobat");
+      if (!existsSync(fitxer)) return res.writeHead(404, { "content-type": tipus[".html"] }).end(await readFile(path.join(base, "404.html")));
       res.writeHead(200, { "content-type": tipus[path.extname(fitxer)] ?? "application/octet-stream", "cache-control": "no-cache" }).end(await readFile(fitxer));
     } catch (e) {
       console.error(e);
