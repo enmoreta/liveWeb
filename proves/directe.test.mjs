@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { classifica, previst } from "../public/js/classificacio.js";
+import { classifica, esforc, estima, previst } from "../public/js/classificacio.js";
 import { dadesDirecte } from "../public/js/operacions.js";
 import { horaDelDia } from "../public/js/logica.js";
 import { creaGoogle } from "../eines/google-simulat.mjs";
@@ -22,6 +22,28 @@ test("va davant qui és més lluny i, al mateix punt, qui hi ha arribat abans", 
 test("els anul·lats no hi són, val el primer pas i compta l'hora real de sortida", () => {
   const c = trail([pas(1, "sant-pere", "10:05"), pas(1, "sant-pere", "10:00"), pas(2, "sant-pere", "09:50", { anullat: true })], { trail: h("09:10") });
   assert.deepEqual(c.corredors.map((x) => [x.dorsal, x.temps[0]]), [[1, 50 * 60000]]);
+});
+const perfils = JSON.parse(await readFile(new URL("../public/data/perfils.json", import.meta.url), "utf8"));
+test("l'esforç creix amb els km i pujar costa més que baixar", () => {
+  assert.ok(esforc([[0, 0], [1, 100]], 1) > esforc([[0, 100], [1, 0]], 1));
+  assert.ok(esforc([[0, 100], [1, 0]], 1) > esforc([[0, 0], [1, 0]], 1));
+  for (const c of cfg.curses) for (let k = 1; k <= c.km; k++) assert.ok(esforc(perfils[c.id], k) > esforc(perfils[c.id], k - 1));
+});
+test("temps estimat: del perfil, i dels altres quan ja n'han passat tres", () => {
+  const u = (p, d = 1) => { const c = trail(p); return estima(c, c.corredors.find((x) => x.dorsal === d), perfils.trail).map((t) => t && Math.round(t / 60000)); };
+  const jo = [pas(1, "sortida", "08:50"), pas(1, "sant-pere", "10:00")];
+  assert.deepEqual(u(jo.slice(0, 1)), [null, null, null, null]); // encara no se sap el ritme
+  const sol = u(jo);
+  assert.equal(sol[0], null); assert.ok(60 < sol[1] && sol[1] < sol[2] && sol[2] < sol[3] && sol[3] < 200, String(sol));
+  const altres = [2, 3, 4].flatMap((d) => [pas(d, "sant-pere", "09:40"), pas(d, "sant-onofre", "10:00")]);
+  assert.equal(u([...jo, ...altres])[1], 90);
+  // En passar-hi, l'estimació d'abans es manté, i les següents surten del temps nou
+  const passat = u([...jo, ...altres, pas(1, "sant-onofre", "10:40")]);
+  assert.equal(passat[1], 90); assert.ok(passat[2] > 100);
+  // A qui s'ha retirat no se li estima res més
+  assert.deepEqual(u([...jo, pas(1, "sant-pere", "10:01", { tipus: "retirat" })]), [null, null, null, null]);
+  // Un control sense registre no talla l'estimació
+  assert.ok(u([...jo, pas(1, "margalla", "11:50")])[3] > 170);
 });
 test("els retirats van al final i sense posició, i qui només ha sortit hi és", () => {
   const c = trail([pas(1, "sortida", "08:50"), pas(1, "sant-pere", "09:40"), pas(1, "sant-onofre", "10:10", { tipus: "retirat" }), pas(2, "sortida", "08:51"), pas(2, "sant-pere", "09:50"), pas(3, "sortida", "08:52")]);

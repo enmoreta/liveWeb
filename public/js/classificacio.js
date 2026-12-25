@@ -21,13 +21,46 @@ export function classifica(cfg, dades) {
   });
 }
 
-// Quan hauria de passar pel punt següent, segons el que han trigat els que ja hi han passat. Cal que n'hi hagi tres;
-// si l'hora prevista ja ha passat no se'n diu cap, perquè només serviria per amoïnar qui l'espera.
-export function previst(c, corredor, ara) {
-  const i = corredor.ultim, j = i + 1;
-  if (i < 0 || j >= c.ruta.length || corredor.retirat) return null;
-  const raons = c.corredors.filter((x) => x.temps[i] !== null && x.temps[j] !== null && x.temps[j] > x.temps[i]).map((x) => x.temps[j] / x.temps[i]);
-  if (raons.length < 3) return null;
-  const quan = c.inici + corredor.temps[i] * mediana(raons);
-  return quan > ara ? { punt: c.ruta[j], hora: quan } : null;
+// Esforç des de la sortida fins a un km: la distància, més 1 km per cada 100 m de pujada i per cada 400 m de baixada,
+// i una mica de cansament (l'exponent). Només serveix per comparar trams d'una mateixa cursa.
+export function esforc(perfil, km) {
+  let e = 0;
+  for (let i = 1; i < perfil.length && perfil[i - 1][0] < km; i++) {
+    const [a, b] = [perfil[i - 1], perfil[i]], part = Math.min(1, (km - a[0]) / (b[0] - a[0])), puja = (b[1] - a[1]) * part;
+    e += (b[0] - a[0]) * part + (puja > 0 ? puja / 100 : -puja / 400);
+  }
+  return e ** 1.06;
+}
+
+// Quantes vegades més es triga fins al punt j que fins a l'i: el que han trigat els que ja han fet el tram, si són tres
+// o més; si no, segons el perfil. null si no hi ha ni una cosa ni l'altra.
+function proporcio(c, i, j, perfil, compta) {
+  const raons = c.corredors.filter((x) => x.temps[i] !== null && x.temps[j] !== null && x.temps[j] > x.temps[i] && compta(x)).map((x) => x.temps[j] / x.temps[i]);
+  if (raons.length >= 3) return mediana(raons);
+  const km = (k) => c.ruta[k].curses[c.cursa.id].km;
+  return perfil ? esforc(perfil, km(j)) / esforc(perfil, km(i)) : null;
+}
+
+// Temps estimat a cada punt, des del control anterior on consta. Al primer no n'hi ha: encara no se sap a quin ritme va.
+// Als punts on ja ha passat, és l'estimació d'abans de passar-hi: només hi compten els que hi havien arribat primer.
+export function estima(c, corredor, perfil) {
+  const estimats = c.ruta.map(() => null);
+  let i = -1, t = null;
+  c.ruta.forEach((_, j) => {
+    const real = corredor.temps[j];
+    if (i >= 0 && t !== null && !(corredor.retirat && real === null)) {
+      const r = proporcio(c, i, j, perfil, (x) => x !== corredor && (real === null || x.temps[j] < real));
+      estimats[j] = r === null ? null : t * r;
+    }
+    if (real !== null) { i = j; t = real; } else if (estimats[j] !== null) { i = j; t = estimats[j]; }
+  });
+  return estimats;
+}
+
+// Quan hauria de passar pel punt següent. Si l'hora ja ha passat no se'n diu cap: només serviria per amoïnar qui l'espera.
+export function previst(c, corredor, ara, perfil) {
+  const j = corredor.ultim + 1;
+  if (j < 1 || j >= c.ruta.length || corredor.retirat) return null;
+  const t = estima(c, corredor, perfil)[j];
+  return t !== null && c.inici + t > ara ? { punt: c.ruta[j], hora: c.inici + t } : null;
 }
