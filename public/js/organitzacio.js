@@ -86,7 +86,7 @@ function vistaCorredors(cs) {
   return `<div class="eines"><input id="cerca" autocomplete="off" placeholder="Dorsal o nom" value="${esc(cerca)}" aria-label="Busca per dorsal o nom"><div class="filtres">${f.map(([k, t]) => `<button class="boto petit ${filtre === k ? "fosc" : ""}" data-filtre="${k}">${t}</button>`).join("")}</div><button class="boto petit" data-excel>Baixa l'Excel (CSV)</button></div>
   <div class="taula"><table><thead><tr><th>Dorsal</th><th>Nom</th><th>Cursa</th>${cfg.punts.map((p) => `<th>${esc(p.curt)}</th>`).join("")}<th>Estat</th></tr></thead><tbody>${l.map((x) => {
     const c = cfg.curses.find((y) => y.id === x.cursa);
-    return `<tr data-corredor="${x.dorsal}" tabindex="0"><td><b>${x.dorsal}</b></td><td>${esc(nomDe(cfg, x.dorsal))}</td><td>${esc(nomCursa(x.cursa))}</td>${cfg.punts.map((p) => `<td>${x.aPunt[p.id] ? `<span class="${x.aPunt[p.id].tipus === "retirat" ? "ret" : ""}">${horaCurta(x.aPunt[p.id].hora)}</span>` : c && !p.curses[c.id] ? "·" : ""}</td>`).join("")}<td>${x.acabat ? "Arribat" : x.retirat ? "Retirat" : "En cursa"}${x.alertes.length ? ' <span title="Per revisar">⚠️</span>' : ""}</td></tr>`;
+    return `<tr data-corredor="${x.dorsal}" tabindex="0"><td><b>${x.dorsal}</b></td><td>${esc(nomDe(cfg, x.dorsal))}</td><td>${esc(nomCursa(x.cursa))}</td>${cfg.punts.map((p) => `<td>${x.aPunt[p.id] ? `<span class="${x.aPunt[p.id].tipus === "retirat" ? "ret" : ""}">${hora(x.aPunt[p.id].hora)}</span>` : c && !p.curses[c.id] ? "·" : ""}</td>`).join("")}<td>${x.acabat ? "Arribat" : x.retirat ? "Retirat" : "En cursa"}${x.alertes.length ? ' <span title="Per revisar">⚠️</span>' : ""}</td></tr>`;
   }).join("")}</tbody></table></div><p class="peu">${l.length} corredors</p>`;
 }
 
@@ -130,7 +130,7 @@ function obreCorredor(d) {
   if (!x) return;
   const c = cursaDe(cfg, d), inici = c && Date.parse(dades.sortides[c.id] ?? c.sortida);
   const seus = dades.passos.filter((p) => p.dorsal === d).sort((a, b) => a.hora.localeCompare(b.hora));
-  $("#dialeg").innerHTML = `<h2>${d} ${esc(nomDe(cfg, d))} <small>${esc(nomCursa(x.cursa))}</small></h2>${x.alertes.length ? `<p class="missatge avis">${esc(x.alertes.join(" · "))}</p>` : ""}<ul class="passos">${seus.map((p) => `<li class="${p.anullat ? "anullat" : ""}"><b>${horaCurta(p.hora)}</b><span>${esc(nomPunt(p.punt))}${p.tipus === "retirat" ? " · <em>Retirat</em>" : ""}<small>${p.punt === "sortida" || !c ? hora(p.hora) : `${durada(Date.parse(p.hora) - inici)} de cursa`}</small></span><button class="boto petit" data-pas="${esc(p.id)}">Corregeix</button></li>`).join("")}</ul><div class="accions"><button class="boto petit" data-nou="${d}">Afegeix un pas</button><button class="boto petit fosc" data-tanca>Tanca</button></div>`;
+  $("#dialeg").innerHTML = `<h2>${d} ${esc(nomDe(cfg, d))} <small>${esc(nomCursa(x.cursa))}</small></h2>${x.alertes.length ? `<p class="missatge avis">${esc(x.alertes.join(" · "))}</p>` : ""}<ul class="passos">${seus.map((p) => `<li class="${p.anullat ? "anullat" : ""}"><b>${hora(p.hora)}</b><span>${esc(nomPunt(p.punt))}${p.tipus === "retirat" ? " · <em>Retirat</em>" : ""}<small>${p.punt === "sortida" || !c ? "" : `${durada(Date.parse(p.hora) - inici)} de cursa`}</small></span><button class="boto petit" data-pas="${esc(p.id)}">Corregeix</button></li>`).join("")}</ul><div class="accions"><button class="boto petit" data-nou="${d}">Afegeix un pas</button><button class="boto petit fosc" data-tanca>Tanca</button></div>`;
   if (!$("#dialeg").open) $("#dialeg").showModal();
 }
 

@@ -123,6 +123,9 @@ dialog h2{font-size:1.25rem;margin-bottom:12px}dialog form label{margin-top:12px
 }
 
 /* Directe públic */
+.directe .marca span{white-space:nowrap}.directe .dreta{display:flex;align-items:center;gap:8px}
+.actualitza{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid #ffffff59;border-radius:10px;background:none;color:#fff}.actualitza:hover{background:#ffffff1f}.actualitza:disabled{opacity:.55}
+.actualitza.gira svg{animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.actualitza.gira svg{animation:none}}
 .qui{line-height:1.25}.directe .qui small{display:block}
 #resultats{margin:-8px 0 16px}#resultats ul{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--vora);border-radius:12px;overflow:hidden}
 #resultats li+li{border-top:1px solid #eaefec}#resultats button{display:block;width:100%;border:0;background:none;text-align:left;padding:11px 14px}#resultats button:hover{background:#f2f7f4}

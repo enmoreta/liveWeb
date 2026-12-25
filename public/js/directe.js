@@ -1,5 +1,5 @@
 // Directe públic: buscar i seguir corredors, i la classificació provisional
-import { cursaDe, durada, horaCurta, nomDe, posaInscrits, coincideix } from "./logica.js";
+import { cursaDe, durada, hora, horaCurta, nomDe, posaInscrits, coincideix } from "./logica.js";
 import { classifica, previst } from "./classificacio.js";
 import { $, esc, llegeix, desa, llegeixDirecte, parametres } from "./comu.js";
 
@@ -10,7 +10,10 @@ const ara = () => Date.now() + desfase;
 const seguits = () => llegeix(SEGUITS, []).filter(Number.isInteger);
 const km = (n) => String(n).replace(".", ",");
 
+let carregant = false;
 async function actualitza() {
+  if (carregant) return;
+  carregant = true;
   clearTimeout(temporitzador);
   try {
     dades = await llegeixDirecte();
@@ -22,13 +25,16 @@ async function actualitza() {
     if (dades.obert) curses = classifica(cfg, dades);
     pinta();
   } catch { errors++; pintaEstat(); }
+  carregant = false;
+  clearTimeout(temporitzador);
   // Cada minut, no tots alhora; si falla, cada cop més espaiat
   if (!document.hidden) temporitzador = setTimeout(actualitza, Math.min(300000, 50000 * 2 ** errors) + Math.random() * 20000);
 }
 
 function pintaEstat() {
   const e = $("#estat"), min = Math.floor((Date.now() - rebut) / 60000);
-  e.textContent = !rebut ? (errors ? "Sense connexió" : "Carregant…") : !dades.obert ? "" : min < 3 ? `Actualitzat ${horaCurta(dades.ara)}` : `Dades de fa ${min} min`;
+  e.textContent = !rebut ? (errors ? "Sense connexió" : "Carregant…") : !dades.obert ? "" : min < 3 ? hora(dades.ara) : `Dades de fa ${min} min`;
+  e.title = dades?.obert ? "Hora de les últimes dades" : "";
   e.className = `estat ${!rebut ? (errors ? "mal" : "") : !dades.obert ? "" : min < 3 ? "be" : "avis"}`;
 }
 
@@ -45,7 +51,7 @@ function fitxa(dorsal) {
   <p class="gran">${fi ? `Ha arribat! ${durada(x.temps.at(-1))}` : `${esc(punts[x.ultim].nom)} · ${durada(x.temps[x.ultim])}`}</p>
   <p>Posició provisional: <b>${x.posicio}</b>${p ? ` · ${p.punt.tipus === "arribada" ? "arribada prevista" : `previst a ${esc(p.punt.nom)}`} cap a les <b>${horaCurta(p.hora)}</b>` : ""}</p>
   <div class="cami" aria-hidden="true"><span style="width:${(punts[x.ultim].km / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>
-  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td>${esc(q.nom)} <small>km ${km(q.km)}</small></td>${q.t === null ? `<td colspan="3">${i < x.ultim ? "sense registre" : ""}</td>` : `<td>${horaCurta(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${botons}</article>`;
+  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td>${esc(q.nom)} <small>km ${km(q.km)}</small></td>${q.t === null ? `<td colspan="3">${i < x.ultim ? "sense registre" : ""}</td>` : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${botons}</article>`;
 }
 
 function classificacio() {
@@ -104,6 +110,15 @@ document.addEventListener("click", async (e) => {
     if (navigator.share) navigator.share({ title: `${nomDe(cfg, d.comparteix) || `Dorsal ${d.comparteix}`} · Trail Balcó de l'Empordà`, url }).catch(() => {});
     else try { await navigator.clipboard.writeText(url); b.textContent = "Enllaç copiat"; } catch { b.textContent = "No s'ha pogut copiar"; }
   }
+});
+// El servidor refà les dades cada mig minut com a molt: prémer-lo més sovint no serviria de res
+$("#actualitza").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  if (b.disabled || !cfg) return;
+  b.disabled = true; b.classList.add("gira");
+  await Promise.all([actualitza(), new Promise((r) => setTimeout(r, 600))]);
+  b.classList.remove("gira");
+  setTimeout(() => (b.disabled = false), 5000);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("tr[data-obre]")) obre(Number(e.target.dataset.obre)); });
 $("#cercador").addEventListener("submit", (e) => { e.preventDefault();
