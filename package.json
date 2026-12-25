@@ -7,6 +7,7 @@
     "prova": "node eines/servidor.mjs --simulacio",
     "buit": "node eines/servidor.mjs",
     "google": "node eines/servidor.mjs --google",
+    "perfils": "node eines/perfils.mjs",
     "codi-google": "node eines/codi-google.mjs",
     "test": "node --test proves/*.test.mjs",
     "test:navegador": "node proves/sense-connexio.mjs"

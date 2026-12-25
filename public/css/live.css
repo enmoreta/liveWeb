@@ -142,6 +142,12 @@ dialog h2{font-size:1.25rem;margin-bottom:12px}dialog form label{margin-top:12px
 .fitxa .gran{font-size:1.3rem;font-weight:700;margin-top:12px}
 .fitxa table{margin-top:8px}.fitxa th,.fitxa td{padding:7px 6px}.fitxa th:first-child,.fitxa td:first-child{padding-left:0;white-space:normal}
 .pendent td{color:#8a9a91}
+.perfil{margin:26px 8px 16px}.perfil .dibuix{position:relative;height:110px}.perfil svg{display:block;width:100%;height:100%;overflow:visible}
+.perfil .fons{fill:#e9efeb}.perfil .fons-fet{fill:#a9d3bb}.perfil .ratlla,.perfil .ratlla-feta{fill:none;stroke:#a8b8af;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.perfil .ratlla-feta{stroke:var(--verd);stroke-width:3}
+.perfil i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #8fa399}.perfil .fet{background:var(--verd);border-color:#fff;box-shadow:0 0 0 2px var(--verd)}
+.perfil .cim{position:absolute;top:-20px;transform:translateX(-50%)}.perfil .noms{position:relative;height:18px;margin-top:5px}.perfil .noms small{position:absolute;transform:translateX(-50%);white-space:nowrap}.perfil .noms .final{transform:none;left:auto!important;right:-8px}
+@media (max-width:699px){.perfil .noms{height:33px}.perfil .noms small:nth-child(even){top:15px}}
+@media (min-width:700px){.perfil .dibuix{height:160px}}
 .cami{position:relative;height:6px;border-radius:3px;background:var(--vora);margin:18px 8px 14px}
 .cami span{position:absolute;inset:0 auto 0 0;background:var(--verd);border-radius:3px}
 .cami i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid var(--vora)}.cami .fet{background:var(--verd);border-color:var(--verd)}

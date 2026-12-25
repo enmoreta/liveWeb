@@ -4,6 +4,7 @@ import { classifica, previst } from "./classificacio.js";
 import { $, esc, llegeix, desa, llegeixDirecte, parametres } from "./comu.js";
 
 const SEGUITS = "live-seguits";
+let perfils = {};
 let cfg, dades = null, curses = [], rebut = 0, desfase = 0, errors = 0, temporitzador;
 let cursa = null, punt = "general", tots = false, buscat = Number(parametres().dorsal) || null;
 const ara = () => Date.now() + desfase;
@@ -38,6 +39,20 @@ function pintaEstat() {
   e.className = `estat ${!rebut ? (errors ? "mal" : "") : !dades.obert ? "" : min < 3 ? "be" : "avis"}`;
 }
 
+// El perfil de la cursa amb els controls i, en verd, el tros fet fins a l'últim control on se l'ha vist
+function cami(punts, ultim, cursa) {
+  const total = cursa.km, perfil = perfils[cursa.id], fins = punts[ultim].km;
+  if (!perfil) return `<div class="cami" aria-hidden="true"><span style="width:${(fins / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>`;
+  const alt = (k) => { const i = Math.max(1, perfil.findIndex((p) => p[0] >= k)), [a, b] = [perfil[i - 1], perfil[i]]; return a[1] + ((b[1] - a[1]) * (k - a[0])) / (b[0] - a[0]); };
+  const cim = perfil.reduce((m, p) => (p[1] > m[1] ? p : m)), base = Math.min(...perfil.map((p) => p[1])) - 60;
+  const x = (k) => (k / total) * 100, y = (e) => 100 - ((e - base) / (cim[1] - base)) * 100;
+  const traç = (ps) => ps.map(([k, e], i) => `${i ? "L" : "M"}${x(k).toFixed(2)} ${y(e).toFixed(2)}`).join("");
+  const fet = [...perfil.filter((p) => p[0] < fins), [fins, alt(fins)]];
+  return `<div class="perfil" aria-hidden="true"><div class="dibuix"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
+  <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"></i>`).join("")}</div>
+  <div class="noms">${punts.map((q) => `<small class="${q.km === total ? "final" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
+}
+
 function fitxa(dorsal) {
   const de = cursaDe(cfg, dorsal), c = curses.find((x) => x.cursa.id === de?.id), x = c?.corredors.find((y) => y.dorsal === dorsal);
   const segueix = seguits().includes(dorsal);
@@ -45,12 +60,12 @@ function fitxa(dorsal) {
   const cap = `<h2><span class="dors">${dorsal}</span><span class="qui">${esc(nomDe(cfg, dorsal))}${de ? `<small><i style="background:${de.color}"></i>${esc(de.nom)}</small>` : ""}</span></h2>`;
   if (!de) return `<article class="targeta fitxa">${cap}<p>Aquest dorsal no és de cap cursa amb seguiment. La Mini i la Marxa no en tenen.</p><div class="accions"><button class="boto petit" data-tanca>Tanca</button></div></article>`;
   if (!x || x.ultim < 0) return `<article class="targeta fitxa">${cap}<p>${ara() < c.inici ? `La cursa surt a les ${horaCurta(c.inici)}.` : "Encara sense cap pas registrat."}</p>${botons}</article>`;
-  const fi = x.ultim === c.ruta.length - 1, p = previst(c, x, ara()), total = c.cursa.km;
+  const fi = x.ultim === c.ruta.length - 1, p = previst(c, x, ara());
   const punts = c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i] }));
   return `<article class="targeta fitxa">${cap}
   <p class="gran">${fi ? `Ha arribat! ${durada(x.temps.at(-1))}` : `${esc(punts[x.ultim].nom)} · ${durada(x.temps[x.ultim])}`}</p>
   <p>Posició provisional: <b>${x.posicio}</b>${p ? ` · ${p.punt.tipus === "arribada" ? "arribada prevista" : `previst a ${esc(p.punt.nom)}`} cap a les <b>${horaCurta(p.hora)}</b>` : ""}</p>
-  <div class="cami" aria-hidden="true"><span style="width:${(punts[x.ultim].km / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>
+  ${cami(punts, x.ultim, c.cursa)}
   <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td>${esc(q.nom)} <small>km ${km(q.km)}</small></td>${q.t === null ? `<td colspan="3">${i < x.ultim ? "sense registre" : ""}</td>` : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${botons}</article>`;
 }
 
@@ -130,5 +145,8 @@ addEventListener("hashchange", () => { const n = Number(parametres().dorsal); if
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(temporitzador); else if (cfg && Date.now() - rebut > 45000) actualitza(); else if (cfg) temporitzador = setTimeout(actualitza, 30000); });
 
 pintaEstat();
-try { cfg = await fetch("/data/cursa.json").then((r) => r.json()); actualitza(); setInterval(pintaEstat, 15000); }
+try {
+  // Sense el perfil, la fitxa ensenya una barra
+  [cfg, perfils] = await Promise.all([fetch("/data/cursa.json").then((r) => r.json()), fetch("/data/perfils.json").then((r) => r.json()).catch(() => ({}))]);
+  actualitza(); setInterval(pintaEstat, 15000); }
 catch { errors = 1; pintaEstat(); }

@@ -49,6 +49,7 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 - `public/js/operacions.js`: els canvis als passos. També va dins del full de Google.
 - `public/data/servidor.json`: l'adreça del full de Google. Buida, les pantalles van contra el servidor de proves.
 - `google/full.js`: el codi del full. `google/Codi.gs` se'n genera amb `npm run codi-google`: no s'edita a mà. Vegeu [google/LLEGEIX-ME.md](google/LLEGEIX-ME.md).
+- `public/data/perfils.json`: els perfils d'altitud. Es generen amb `npm run perfils` a partir dels GPX de la web de la Trail; cal repetir-ho si canvia un recorregut.
 - `eines/servidor.mjs`: servidor de proves, que ho guarda tot en un fitxer. `eines/simulacio.mjs`: la cursa inventada.
 - `dades-prova/`: codis i passos de prova. No es puja al repositori.
 
