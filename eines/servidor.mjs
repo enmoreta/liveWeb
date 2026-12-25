@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 import { randomInt } from "node:crypto";
 import path from "node:path";
 import { aplicaOp, esHora, horaDelDia } from "../public/js/logica.js";
-import { simula } from "./simulacio.mjs";
+import { dadesDirecte } from "../public/js/operacions.js";
+import { simula, inscritsInventats } from "./simulacio.mjs";
 
 const arrel = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tipus = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json" };
@@ -18,7 +19,9 @@ const tipus = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
 // Codis inventats: un per control i un per a l'organització (sense lletres que es confonguin)
 export const nouCodi = (n = 6) => Array.from({ length: n }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[randomInt(31)]).join("");
 
-export function creaMagatzem({ cfg, codis, passos = [], sortides = {}, ara = () => Date.now(), desa = async () => {} }) {
+export function creaMagatzem({ cfg, codis, passos = [], sortides = {}, inscrits = [], ara = () => Date.now(), desa = async () => {} }) {
+  const versio = String(inscrits.length);
+  const corredors = (v) => (v === versio ? {} : { corredors: { versio, llista: inscrits.map(({ public: _, ...c }) => c) } });
   const visibles = () => { const t = new Date(ara()).toISOString(); return passos.filter((p) => !p.id.startsWith("simulat-") || p.hora <= t); };
   async function aplica(ops, punt) {
     const fetes = [], errors = [];
@@ -34,17 +37,18 @@ export function creaMagatzem({ cfg, codis, passos = [], sortides = {}, ara = () 
     return { fetes, errors };
   }
   return {
-    async control({ punt, codi, ops }) {
+    directe: () => ({ ...dadesDirecte(cfg, visibles(), sortides, inscrits, true), ara: ara() }),
+    async control({ punt, codi, ops, versioCorredors }) {
       if (!Object.hasOwn(codis.punts, punt ?? "") || codis.punts[punt] !== codi) return { status: 401, cos: { error: "Codi de control incorrecte" } };
       const fet = await aplica(ops, punt);
       const tots = visibles();
       const actius = tots.filter((p) => !p.anullat);
-      return { status: 200, cos: { ara: ara(), ...fet, passos: tots.filter((p) => p.punt === punt), sortits: [...new Set(actius.filter((p) => p.punt === "sortida").map((p) => p.dorsal))], retirats: [...new Set(actius.filter((p) => p.tipus === "retirat").map((p) => p.dorsal))] } };
+      return { status: 200, cos: { ara: ara(), ...fet, ...corredors(versioCorredors), passos: tots.filter((p) => p.punt === punt), sortits: [...new Set(actius.filter((p) => p.punt === "sortida").map((p) => p.dorsal))], retirats: [...new Set(actius.filter((p) => p.tipus === "retirat").map((p) => p.dorsal))] } };
     },
-    async organitzacio({ codi, ops }) {
+    async organitzacio({ codi, ops, versioCorredors }) {
       if (codis.organitzacio !== codi) return { status: 401, cos: { error: "Codi d'organització incorrecte" } };
       const fet = await aplica(ops, null);
-      return { status: 200, cos: { ara: ara(), ...fet, passos: visibles(), sortides, codis: codis.punts } };
+      return { status: 200, cos: { ara: ara(), ...fet, ...corredors(versioCorredors), passos: visibles(), sortides, codis: codis.punts } };
     },
   };
 }
@@ -58,6 +62,7 @@ export function creaServidor(magatzem, google = magatzem ? "" : null) {
       const url = new URL(req.url, "http://x");
       if (google !== null && url.pathname === "/data/servidor.json") return json(res, 200, { google });
       if (magatzem && url.pathname.startsWith("/api/")) {
+        if (url.pathname === "/api/directe") return json(res, 200, magatzem.directe());
         const accio = { "/api/control": "control", "/api/organitzacio": "organitzacio" }[url.pathname];
         if (!accio || req.method !== "POST") return json(res, 404, { error: "No trobat" });
         let cos = "";
@@ -82,6 +87,11 @@ export function creaServidor(magatzem, google = magatzem ? "" : null) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.on("uncaughtException", (e) => {
+    if (e.code === "EADDRINUSE") console.error(`Ja hi ha un servidor de proves engegat (port ${e.port}). Atura'l amb Ctrl+C al terminal on el vas engegar i torna-ho a provar.`);
+    else console.error(e);
+    process.exit(1);
+  });
   const args = process.argv.slice(2);
   const simulacio = args.includes("--simulacio");
   const opcio = (nom) => (args.includes(nom) ? args[args.indexOf(nom) + 1] : null);
@@ -106,13 +116,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const desats = !simulacio && existsSync(fDades) ? JSON.parse(await readFile(fDades, "utf8")) : { passos: [], sortides: {} };
   let cua = Promise.resolve();
   const magatzem = creaMagatzem({
-    cfg, codis, sortides: desats.sortides, passos: simulacio ? simula(cfg) : desats.passos, ara: () => Date.now() + desfase,
+    cfg, codis, sortides: desats.sortides, passos: simulacio ? simula(cfg) : desats.passos, inscrits: simulacio ? inscritsInventats(cfg) : [], ara: () => Date.now() + desfase,
     desa: simulacio ? undefined : (d) => (cua = cua.then(() => writeFile(fDades, JSON.stringify(d, null, 1)))),
   });
   const port = Number(process.env.PORT ?? 5183);
   creaServidor(magatzem).listen(port, "127.0.0.1", () => {
     const u = `http://localhost:${port}`;
-    console.log(`${simulacio ? `Cursa simulada, són les ${text}` : "Sense simulació"}\n\nOrganització\n  ${u}/organitzacio/#codi=${codis.organitzacio}\n\nControls`);
+    console.log(`${simulacio ? `Cursa simulada, són les ${text}` : "Sense simulació"}\n\nDirecte públic\n  ${u}/\n\nOrganització\n  ${u}/organitzacio/#codi=${codis.organitzacio}\n\nControls`);
     for (const p of cfg.punts) console.log(`  ${p.nom.padEnd(22)} ${u}/control/#punt=${p.id}&codi=${codis.punts[p.id]}`);
     console.log("\nPer aturar-ho: Ctrl+C");
   });

@@ -30,3 +30,21 @@ export function aplicaOp(cfg, passos, op, punt = null) {
   }
   return "Operació desconeguda";
 }
+
+// El que veu el públic: per a cada dorsal, el segon en què va passar per cada punt (0 si no hi consta).
+// Aquí no hi surt cap identificador. Els retirats no es diuen, però van a sensePrevisio: ningú no els ha d'esperar al punt següent.
+// inscrits: [{ dorsal, nom, cursa, public }]. Els noms només hi van si ambNoms, i mai els de qui no hi vol sortir.
+export function dadesDirecte(cfg, passos, sortides, inscrits = [], ambNoms = false) {
+  const per = {}, darrer = {};
+  passos.forEach((p) => {
+    const i = cfg.punts.findIndex((x) => x.id === p.punt), t = Math.floor(Date.parse(p.hora) / 1000);
+    if (p.anullat || i < 0) return;
+    if (!darrer[p.dorsal] || t >= darrer[p.dorsal].t) darrer[p.dorsal] = { t, retirat: p.tipus === "retirat" };
+    if (p.punt === "arribada" && p.tipus === "retirat") return;
+    const fila = per[p.dorsal] || (per[p.dorsal] = cfg.punts.map(() => 0));
+    if (!fila[i] || t < fila[i]) fila[i] = t;
+  });
+  const noms = {}, curses = {};
+  inscrits.forEach((c) => { if (c.cursa) curses[c.dorsal] = c.cursa; if (ambNoms && c.public && c.nom) noms[c.dorsal] = c.nom; });
+  return { obert: true, noms, curses, punts: cfg.punts.map((x) => x.id), sortides, sensePrevisio: Object.keys(darrer).filter((d) => darrer[d].retirat).map(Number), corredors: Object.keys(per).map((d) => [Number(d)].concat(per[d])) };
+}

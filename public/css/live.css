@@ -51,6 +51,8 @@ i{font-style:normal}
 .buit{color:var(--suau)}
 @media (max-height:640px){.dorsal{height:62px;line-height:62px;font-size:54px}.teclat button{min-height:50px}.teclat .t-apunta{min-height:56px}}
 
+.nom{height:26px;margin:-8px 0 8px;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* Organització */
 .org #cos{max-width:1200px;margin:0 auto;padding:14px 16px 40px}
 .pestanyes{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
@@ -117,3 +119,28 @@ dialog h2{font-size:1.25rem;margin-bottom:12px}dialog form label{margin-top:12px
   .graella th:nth-child(1){width:32%}.graella th:nth-child(3){width:19%}
   .graella .contacte{margin-top:4mm}
 }
+
+/* Directe públic */
+.qui{line-height:1.25}.directe .qui small{display:block}
+#resultats{margin:-8px 0 16px}#resultats ul{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--vora);border-radius:12px;overflow:hidden}
+#resultats li+li{border-top:1px solid #eaefec}#resultats button{display:block;width:100%;border:0;background:none;text-align:left;padding:11px 14px}#resultats button:hover{background:#f2f7f4}
+#resultats b{display:inline-block;min-width:40px}#resultats p{padding:8px 2px;color:var(--suau)}
+.directe .corredor{white-space:normal}.directe .corredor span{display:block;font-size:.88rem;line-height:1.25;overflow-wrap:anywhere}
+#cercador{scroll-margin-top:80px}
+.directe .marca{display:flex;align-items:center;gap:10px}.directe .marca img{border-radius:8px}
+.directe #cos{max-width:720px;margin:0 auto;padding:16px 14px 10px}
+#cercador label{display:block;font-size:1.25rem;font-weight:700;margin-bottom:6px}
+#cercador div{display:flex;gap:8px;margin-bottom:16px}
+#cercador input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--verd);border-radius:10px;background:#fff;font-size:1.2rem}
+.fitxa h2{display:flex;align-items:center;gap:12px}.fitxa h2 small{margin:0;font-size:1rem}
+.dors{font-size:1.9rem;font-weight:800;line-height:1;background:var(--fosc);color:#fff;border-radius:9px;padding:7px 12px;font-variant-numeric:tabular-nums}
+.fitxa .gran{font-size:1.3rem;font-weight:700;margin-top:12px}
+.fitxa table{margin-top:8px}.fitxa th,.fitxa td{padding:7px 6px}.fitxa th:first-child,.fitxa td:first-child{padding-left:0;white-space:normal}
+.pendent td{color:#8a9a91}
+.cami{position:relative;height:6px;border-radius:3px;background:var(--vora);margin:18px 8px 14px}
+.cami span{position:absolute;inset:0 auto 0 0;background:var(--verd);border-radius:3px}
+.cami i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid var(--vora)}.cami .fet{background:var(--verd);border-color:var(--verd)}
+.directe .filtres{margin-bottom:12px}.directe .filtres .fosc small{color:#c0d9ca}
+.seguit{background:#fdf6d8}.directe tr[data-obre]{cursor:pointer}
+.mes{display:block;margin:12px auto}
+.directe footer{max-width:720px;margin:24px auto 0;padding:14px 14px 30px;border-top:1px solid var(--vora);font-size:.85rem;color:var(--suau)}.directe footer p+p{margin-top:6px}.directe footer a{color:var(--terra)}

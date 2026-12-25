@@ -32,3 +32,13 @@ export function simula(cfg) {
   }
   return passos.sort((a, b) => a.hora.localeCompare(b.hora));
 }
+
+// Llista de corredors amb noms inventats. Un de cada deu no vol sortir al directe.
+export function inscritsInventats(cfg) {
+  const noms = ["Maria", "Pau", "Núria", "Jordi", "Laia", "Àlex", "Montse", "Oriol", "Èlia", "Marçal", "Rosa", "Lluís", "Gemma", "Iu"];
+  const cognoms = ["Puig", "Vila", "Font", "Serra", "Solà", "Roca", "Güell", "Pla", "de la Riera", "Bosch", "Camps", "Muñoz", "Ribas"];
+  return cfg.curses.flatMap((c) => Array.from({ length: c.dorsals[1] - c.dorsals[0] + 1 }, (_, i) => {
+    const d = c.dorsals[0] + i;
+    return { dorsal: d, nom: `${noms[(d * 5) % 14]} ${cognoms[(d * 7) % 13]} ${cognoms[(d * 3 + 4) % 13]}`, cursa: c.id, public: d % 10 !== 0 };
+  }));
+}

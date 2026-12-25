@@ -1,9 +1,9 @@
 // Pantalla dels voluntaris. Cada pas es desa primer al mòbil, amb l'hora de prémer, i després s'envia.
 // La cua d'enviaments és al localStorage: sobreviu si es tanca la pàgina o s'apaga el mòbil.
-import { aplicaOp, avisos, cursaDe, hora } from "./logica.js";
+import { aplicaOp, avisos, cursaDe, hora, nomDe, posaInscrits } from "./logica.js";
 import { $, esc, nouId, llegeix, desa, crida, parametres, registraSW } from "./comu.js";
 
-const CUA = "live-cua", ACCES = "live-control", REBUTJATS = "live-rebutjats";
+const CUA = "live-cua", ACCES = "live-control", REBUTJATS = "live-rebutjats", CORREDORS = "live-corredors";
 const p = parametres();
 if (p.punt && p.codi) desa(ACCES, { punt: p.punt, codi: p.codi });
 const acces = llegeix(ACCES, null);
@@ -44,8 +44,9 @@ async function envia() {
         desa(CUA, cua().map((o) => (o.senseHora ? { ...o, senseHora: undefined, pas: { ...o.pas, hora: new Date(Date.parse(o.pas.hora) + desfase).toISOString() } } : o)));
         ops = cua().filter((o) => `${o.punt}|${o.codi}` === clau).slice(0, 200);
       }
-      const r = await crida("control", { punt: quin, codi, ops: ops.map(({ punt: _p, codi: _c, senseHora: _s, ...o }) => o) });
+      const r = await crida("control", { punt: quin, codi, versioCorredors: llegeix(CORREDORS, null)?.versio, ops: ops.map(({ punt: _p, codi: _c, senseHora: _s, ...o }) => o) });
       if (r.errors.length) desa(REBUTJATS, [...llegeix(REBUTJATS, []), ...r.errors.map((e) => ({ ...e, op: ops.find((o) => o.opId === e.opId) }))]);
+      if (r.corredors) { desa(CORREDORS, r.corredors); posaInscrits(cfg, r.corredors.llista); }
       const tractades = new Set([...r.fetes, ...r.errors.map((e) => e.opId)]);
       if (clau === actual) { estat = { passos: r.passos, sortits: r.sortits, retirats: r.retirats, desfase: r.desfase }; desa(ESTAT, estat); }
       desa(CUA, cua().filter((o) => !tractades.has(o.opId)));
@@ -71,7 +72,7 @@ function apunta(tipus, confirmat = false) {
   const repetit = av.find((a) => a.clau === "repetit");
   if (!confirmat && (repetit || tipus === "retirat")) {
     pendent = { tipus, quan };
-    $("#confirma p").textContent = tipus === "retirat" ? `El ${dorsal} es retira de la cursa?` : `${repetit.text}. El vols tornar a apuntar?`;
+    $("#confirma p").textContent = tipus === "retirat" ? `El ${dorsal}${nomDe(cfg, dorsal) ? ` (${nomDe(cfg, dorsal)})` : ""} es retira de la cursa?` : `${repetit.text}. El vols tornar a apuntar?`;
     $('#confirma [data-c="si"]').textContent = tipus === "retirat" ? "Sí, es retira" : "Torna'l a apuntar";
     $("#confirma").hidden = false;
     vibra([80, 60, 80]);
@@ -81,7 +82,7 @@ function apunta(tipus, confirmat = false) {
   const cursa = cursaDe(cfg, dorsal);
   text = "";
   const altres = av.filter((a) => a.clau !== "repetit");
-  missatge(`${tipus === "retirat" ? "Retirat" : "Apuntat"}: ${dorsal}${cursa ? ` · ${cursa.nom}` : ""} · ${hora(quan)}${altres.length ? `. ${altres.map((a) => a.text).join(". ")}` : ""}`, altres.length ? "avis" : "be");
+  missatge(`${tipus === "retirat" ? "Retirat" : "Apuntat"}: ${dorsal}${nomDe(cfg, dorsal) ? ` ${nomDe(cfg, dorsal)}` : ""}${cursa ? ` · ${cursa.nom}` : ""} · ${hora(quan)}${altres.length ? `. ${altres.map((a) => a.text).join(". ")}` : ""}`, altres.length ? "avis" : "be");
   vibra(altres.length ? [80, 60, 80] : 40);
   afegeixACua({ op: "afegir", senseHora: estat.desfase === null || undefined, pas: { id: nouId(), punt: punt.id, dorsal, hora: new Date(quan).toISOString(), tipus } });
 }
@@ -92,17 +93,19 @@ function tecla(t) {
   if (/^\d$/.test(t)) { if (text.length < 4 && !(text === "" && t === "0")) text += t; }
   else if (t === "esborra") text = text.slice(0, -1);
   else apunta(t === "retirat" ? "retirat" : "pas");
-  $("#dorsal").textContent = text;
+  pintaDorsal();
 }
+
+function pintaDorsal() { $("#dorsal").textContent = text; $("#nom").textContent = text ? nomDe(cfg, Number(text)) : ""; }
 
 function pinta() {
   const l = passos().sort((a, b) => b.hora.localeCompare(a.hora));
   const enCua = new Set(cua().map((o) => o.pas?.id ?? o.id));
   $("#comptador").textContent = `${new Set(l.filter((x) => !x.anullat).map((x) => x.dorsal)).size} apuntats`;
-  $("#dorsal").textContent = text;
+  pintaDorsal();
   $("#llista").innerHTML = l.slice(0, 40).map((x) => {
     const c = cursaDe(cfg, x.dorsal);
-    return `<li class="${x.anullat ? "anullat" : ""}"><b>${x.dorsal}</b><span><i style="background:${c?.color ?? "#999"}"></i>${esc(c?.nom ?? "Sense cursa")}${x.tipus === "retirat" ? " · <em>Retirat</em>" : ""}<small>${hora(x.hora)}${enCua.has(x.id) ? " · per enviar" : ""}</small></span><button class="boto petit" data-id="${esc(x.id)}" data-op="${x.anullat ? "restaurar" : "anullar"}" aria-label="${x.anullat ? "Recupera" : "Desfés"} el ${x.dorsal}">${x.anullat ? "Recupera" : "Desfés"}</button></li>`;
+    return `<li class="${x.anullat ? "anullat" : ""}"><b>${x.dorsal}</b><span><i style="background:${c?.color ?? "#999"}"></i>${esc(nomDe(cfg, x.dorsal) || (c?.nom ?? "Sense cursa"))}${x.tipus === "retirat" ? " · <em>Retirat</em>" : ""}<small>${hora(x.hora)}${enCua.has(x.id) ? " · per enviar" : ""}</small></span><button class="boto petit" data-id="${esc(x.id)}" data-op="${x.anullat ? "restaurar" : "anullar"}" aria-label="${x.anullat ? "Recupera" : "Desfés"} el ${x.dorsal}">${x.anullat ? "Recupera" : "Desfés"}</button></li>`;
   }).join("") || "<li class='buit'>Encara no n'hi ha cap</li>";
   const n = cua().length, e = $("#estat");
   e.textContent = connexio === "codi" ? "Codi incorrecte" : n ? `${n} per enviar` : connexio === "sense" ? "Sense connexió" : connexio === "be" ? "Tot enviat" : "Connectant…";
@@ -119,6 +122,7 @@ punt = cfg?.punts.find((x) => x.id === acces?.punt);
 if (!cfg) mostraError("No s'ha pogut carregar", "Cal connexió la primera vegada que s'obre. Torna-ho a provar.");
 else if (!punt) mostraError("Falta l'enllaç del control", "Obre l'enllaç o el QR que t'ha passat l'organització per al teu punt.");
 else {
+  posaInscrits(cfg, llegeix(CORREDORS, null)?.llista);
   document.title = `${punt.nom} · Control`;
   $("#punt").textContent = punt.nom;
   $("#cos").hidden = false;

@@ -6,7 +6,21 @@
 
 export { aplicaOp, esDorsal, esHora } from "./operacions.js";
 
-export const cursaDe = (cfg, dorsal) => cfg.curses.find((c) => dorsal >= c.dorsals[0] && dorsal <= c.dorsals[1]) ?? null;
+// La cursa d'un dorsal: la de la llista de corredors, si n'hi ha (cfg.inscrits, per dorsal); si no, la del seu número
+export const cursaDe = (cfg, dorsal) => {
+  const seva = cfg.inscrits?.[dorsal]?.cursa;
+  return (seva ? cfg.curses.find((c) => c.id === seva) : cfg.curses.find((c) => dorsal >= c.dorsals[0] && dorsal <= c.dorsals[1])) ?? null;
+};
+export const nomDe = (cfg, dorsal) => cfg.inscrits?.[dorsal]?.nom ?? "";
+export const posaInscrits = (cfg, llista) => { cfg.inscrits = Object.fromEntries((llista ?? []).map((c) => [c.dorsal, c])); };
+const foraDeLlista = (cfg, dorsal) => Object.keys(cfg.inscrits ?? {}).length > 0 && !cfg.inscrits[dorsal];
+
+// Per buscar noms: sense accents ni majúscules, i cada paraula ha de ser el començament d'alguna del nom
+export const simplifica = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function coincideix(nom, cerca) {
+  const paraules = simplifica(nom).split(" "), busca = simplifica(cerca).split(" ").filter(Boolean);
+  return busca.length > 0 && busca.every((b) => paraules.some((p) => p.startsWith(b)));
+}
 export const puntsDe = (cfg, cursaId) => cfg.punts.filter((p) => p.curses[cursaId]);
 
 const fmtHora = new Intl.DateTimeFormat("ca-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -35,6 +49,7 @@ export function avisos(cfg, puntId, dorsal, passosDelPunt, { sortits = null, ret
   const abans = passosDelPunt.filter((p) => !p.anullat && p.dorsal === dorsal).sort((a, b) => a.hora.localeCompare(b.hora))[0];
   if (abans) llista.push({ clau: "repetit", text: `El ${dorsal} ja està apuntat a les ${hora(abans.hora)}` });
   if (!cursa) llista.push({ clau: "desconegut", text: `El ${dorsal} no és de cap cursa` });
+  else if (foraDeLlista(cfg, dorsal)) llista.push({ clau: "fora-llista", text: `El ${dorsal} no és a la llista de corredors` });
   else if (!punt.curses[cursa.id]) llista.push({ clau: "fora", text: `Compte: l'${cursa.nom} no passa per aquí`.replace("l'Trail", "la Trail") });
   if (cursa && punt.tipus !== "acces" && sortits && !sortits.includes(dorsal)) llista.push({ clau: "sense-sortida", text: `El ${dorsal} no consta que hagi sortit` });
   if (retirats.includes(dorsal) && !abans) llista.push({ clau: "retirat", text: `El ${dorsal} constava com a retirat` });
@@ -57,6 +72,7 @@ export function corredors(cfg, passos, sortides = {}) {
     const despres = baixa && seus.some((p) => p.tipus === "pas" && p.hora > baixa.hora);
     if (despres) alertes.push(`Constava com a retirat (${horaCurta(baixa.hora)}) i ha passat després`);
     if (!cursa) alertes.push("Dorsal que no és de cap cursa");
+    else if (foraDeLlista(cfg, dorsal)) alertes.push("No és a la llista de corredors");
     const ultim = ruta.findLastIndex((p) => aPunt[p.id]);
     const saltats = ruta.slice(0, Math.max(ultim, 0)).filter((p) => !aPunt[p.id]);
     for (const p of saltats) alertes.push(p.tipus === "acces" ? "No consta a l'accés a la sortida" : `Sense pas a ${p.nom}`);
@@ -100,11 +116,12 @@ export function resum(cfg, llista, ara, sortides = {}) {
 
 // Per obrir a l'Excel en català o castellà: punt i coma, i BOM perquè surtin bé els accents
 export function csv(cfg, llista, sortides = {}) {
-  const cap = ["Dorsal", "Cursa", ...cfg.punts.flatMap((p) => (p.tipus === "acces" ? [p.nom] : [p.nom, `Temps ${p.curt}`])), "Estat", "Avisos"];
+  const cap = ["Dorsal", "Nom", "Cursa", ...cfg.punts.flatMap((p) => (p.tipus === "acces" ? [p.nom] : [p.nom, `Temps ${p.curt}`])), "Estat", "Avisos"];
   const files = llista.map((x) => {
     const c = cfg.curses.find((y) => y.id === x.cursa);
     const inici = c && Date.parse(sortides[c.id] ?? c.sortida);
-    return [x.dorsal, c?.nom ?? "", ...cfg.punts.flatMap((p) => {
+    // Un nom que comencés per «=» o similar, l'Excel l'executaria com a fórmula
+    return [x.dorsal, nomDe(cfg, x.dorsal).replace(/^[=+@-]/, "'$&"), c?.nom ?? "", ...cfg.punts.flatMap((p) => {
       const h = x.aPunt[p.id]?.hora;
       return p.tipus === "acces" ? [h ? hora(h) : ""] : [h ? hora(h) : "", h && c ? durada(Date.parse(h) - inici) : ""];
     }), x.acabat ? "Arribat" : x.retirat ? "Retirat" : "En cursa", x.alertes.join(" · ")];

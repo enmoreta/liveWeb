@@ -8,7 +8,7 @@ Rep els passos dels controls i serveix els resultats. S'ha de crear **amb el com
 2. **Extensions → Apps Script**. Esborra el que hi hagi i enganxa-hi tot el contingut de `google/Codi.gs`. Desa-ho.
 3. Torna al full i recarrega la pàgina. Al cap d'uns segons surt un menú nou, **Cursa**. Tria **Prepara el full**.
 4. Google demana permís. Com que el codi és nostre i no l'ha revisat Google, pot dir que «no ha verificat l'aplicació»: **Configuració avançada → Ves a…**. Comprova que només demana accés a **aquest** full. Si no fa res més, torna a triar **Prepara el full**.
-5. Han de sortir les pestanyes **Passos**, **Registre** i **Enllaços**.
+5. Han de sortir les pestanyes **Passos**, **Registre**, **Corredors** i **Enllaços**.
 
 ## Publicar-lo
 
@@ -28,6 +28,24 @@ Rep els passos dels controls i serveix els resultats. S'ha de crear **amb el com
 - No comparteixis el full amb els voluntaris: a **Enllaços** hi ha el codi de l'organització. A cadascú, només el seu enllaç.
 - **Registre** guarda cada cosa rebuda, per si s'hagués de refer.
 - Després de les proves, **Cursa → Arxiva els passos i comença de zero**. No esborra res: ho guarda en una altra pestanya.
+
+## Els corredors
+
+A la pestanya **Corredors** s'hi enganxa la llista d'inscrits: dorsal, nom, cognoms i cursa. **No hi enganxis mai DNI, telèfon, correu ni data de naixement.** Sense llista, tot funciona igual però només amb dorsals.
+
+- Enganxa-ho amb **Ctrl+Maj+V** (només valors), a partir de la fila 2.
+- **Cursa:** val «Trail», «Exprés», «Trail Exprés»… Si és en blanc, es mira pel número de dorsal. La Mini i la Marxa no tenen seguiment.
+- **Públic:** en blanc o «Sí», el nom pot sortir al directe. Amb «No» o qualsevol altra cosa, no hi surt mai: només el dorsal. Posa-hi «No» als menors sense autorització expressa i a qui ho demani.
+- **Cursa → Comprova els corredors** diu si hi ha dorsals repetits o files incompletes.
+- L'organització i els voluntaris veuen sempre els noms. Els mòbils dels voluntaris en guarden la llista, perquè funcioni sense connexió.
+- El públic no en veu cap fins que es tria **Cursa → Ensenya els noms al directe**. Es poden tornar a amagar quan calgui.
+- Quan hagi passat la cursa, buida la pestanya.
+
+## El directe públic
+
+- **Cursa → Obre el directe públic** el matí de la cursa. Fins llavors, la web diu que encara no hi ha directe.
+- **Cursa → Tanca el directe públic** per amagar-lo. Els canvis poden trigar un parell de minuts a arribar a tothom.
+- En arxivar els passos es tanca sol.
 
 ## Canviar el codi
 

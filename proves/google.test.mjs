@@ -75,10 +75,10 @@ test("una cursa sencera dona el mateix al full de Google que al servidor de prov
   for (let i = 0; i < tots.length; i += 40) for (const { id: punt } of cfg.punts) {
     const ops = tots.slice(i, i + 40).filter((p) => p.punt === punt).map((pas, j) => ({ op: "afegir", opId: `${i}-${j}`, pas }));
     const a = g.envia({ accio: "control", punt, codi: codis.punts[punt], ops }), b = (await m.control({ punt, codi: codis.punts[punt], ops })).cos;
-    assert.deepEqual({ ...a, ara: 0 }, pla({ ...b, ara: 0 }));
+    assert.deepEqual({ ...a, ara: 0, corredors: 0 }, pla({ ...b, ara: 0, corredors: 0 }));
   }
   const ops = [{ op: "corregir", opId: "c", id: tots[3].id, dorsal: 99, hora: "2027-02-21T07:59:00.000Z" }, { op: "anullar", opId: "a", id: tots[9].id }, { op: "sortida", opId: "s", cursa: "expres", hora: "2027-02-21T08:05:00.000Z" }, { op: "sortida", opId: "z", cursa: "cap", hora: "x" }];
   const a = g.envia({ accio: "organitzacio", codi: codis.organitzacio, ops }), b = (await m.organitzacio({ codi: codis.organitzacio, ops })).cos;
   assert.equal(a.passos.length, tots.length);
-  assert.deepEqual({ ...a, ara: 0 }, pla({ ...b, ara: 0 }));
+  assert.deepEqual({ ...a, ara: 0, corredors: 0 }, pla({ ...b, ara: 0, corredors: 0 }));
 });

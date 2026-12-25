@@ -1,5 +1,23 @@
 <!DOCTYPE html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>En directe · Trail Balcó de l'Empordà</title><meta name="robots" content="noindex">
-<link rel="icon" href="/img/logo-cursa.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/live.css"></head>
-<body><main class="entrada"><img src="/img/logo-cursa.svg" alt="" width="120" height="120"><h1>Trail Balcó de l'Empordà</h1><p>El seguiment en directe encara no està obert.</p></main></body></html>
+<title>En directe · Trail Balcó de l'Empordà</title>
+<meta name="description" content="Segueix els corredors del Trail Balcó de l'Empordà: passos pels controls i classificació provisional.">
+<meta property="og:title" content="En directe · Trail Balcó de l'Empordà"><meta property="og:description" content="Segueix els corredors: passos pels controls i classificació provisional.">
+<meta property="og:type" content="website"><meta property="og:locale" content="ca_ES"><meta property="og:image" content="https://trail.balcoemporda.cat/img/compartir.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d372d"><link rel="icon" href="/img/logo-cursa.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/live.css">
+<script>window.goatcounter = { path: () => location.host + location.pathname };</script>
+<script data-goatcounter="https://balcoemporda.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="directe">
+<header class="barra"><div class="marca"><img src="/img/logo-cursa.svg" alt="" width="42" height="42"><div><strong>En directe</strong><span>Trail Balcó de l'Empordà</span></div></div><div class="dreta"><span id="estat" class="estat" role="status"></span></div></header>
+<main id="tancat" class="entrada" hidden></main>
+<main id="cos" hidden>
+  <form id="cercador" role="search"><label for="dorsal">Busca un corredor</label><div><input id="dorsal" type="search" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Dorsal" aria-controls="resultats"><button class="boto fosc">Busca</button></div></form>
+  <div id="resultats" aria-live="polite"></div>
+  <div id="fitxes" aria-live="polite"></div>
+  <nav class="pestanyes" id="curses" aria-label="Cursa"></nav>
+  <section id="classificacio"></section>
+</main>
+<footer><p>Temps orientatius, apuntats a mà als controls. Els oficials són els de <a href="https://curses.cat" target="_blank" rel="noopener">curses.cat</a>.</p><p><a href="https://trail.balcoemporda.cat/">Web de la cursa</a> · Comptem les visites de manera anònima, sense galetes.</p></footer>
+<script type="module" src="/js/directe.js"></script>
+</body></html>

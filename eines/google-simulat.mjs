@@ -31,20 +31,21 @@ class Pestanya {
 }
 
 export async function creaGoogle() {
-  const pestanyes = [], props = new Map();
+  const pestanyes = [], props = new Map(), cau = new Map(), lectures = { props: 0 };
   let agafat = false;
   const full = { getSheetByName: (n) => pestanyes.find((p) => p.nom === n) ?? null, insertSheet: (n) => { const p = new Pestanya(n); pestanyes.push(p); return p; } };
   const ui = { alert: () => "SI", ButtonSet: {}, Button: { YES: "SI" } };
   const ctx = vm.createContext({
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => full, flush() {}, getUi: () => ui },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v), deleteProperty: (k) => props.delete(k) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (lectures.props++, props.get(k) ?? null), setProperty: (k, v) => props.set(k, v), deleteProperty: (k) => props.delete(k) }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => cau.get(k) ?? null, put: (k, v) => { if (v.length > 1e5) throw new Error("Massa gran per a la memòria cau"); cau.set(k, v); }, removeAll: (ks) => ks.forEach((k) => cau.delete(k)) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => (agafat ? false : (agafat = true)), waitLock() { agafat = true; }, releaseLock() { agafat = false; } }) },
     Utilities: { getUuid: randomUUID, formatDate: (d, z, f) => { const t = new Intl.DateTimeFormat("sv-SE", { timeZone: z, dateStyle: "short", timeStyle: "medium" }).format(d); return f === "HH:mm:ss" ? t.slice(11) : f.includes(".") ? t.replaceAll(":", ".") : t; } },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ t, setMimeType() { return this; } }) },
   });
   vm.runInContext(await codiGoogle(), ctx, { filename: "Codi.gs" });
-  return { ctx, props, pestanya: (n) => full.getSheetByName(n), pestanyes, codis: () => JSON.parse(props.get("codis")), envia: (d) => JSON.parse(ctx.doPost({ postData: { contents: typeof d === "string" ? d : JSON.stringify(d) } }).t) };
+  return { ctx, props, cau, lectures, llegeix: (parameter = {}) => JSON.parse(ctx.doGet({ parameter }).t), pestanya: (n) => full.getSheetByName(n), pestanyes, codis: () => JSON.parse(props.get("codis")), envia: (d) => JSON.parse(ctx.doPost({ postData: { contents: typeof d === "string" ? d : JSON.stringify(d) } }).t) };
 }
 
 // Per HTTP, com Google: respon a POST amb una redirecció, i rebutja la petició de permís previ (OPTIONS)

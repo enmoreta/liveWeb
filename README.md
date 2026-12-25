@@ -1,10 +1,10 @@
 # Live Balcó de l'Empordà — controls de pas
 
-Web perquè els voluntaris apuntin els dorsals als controls i l'organització vegi qui ha passat i qui falta. Més endavant tindrà un directe públic. Anirà a `live.balcoemporda.cat`.
+Web perquè els voluntaris apuntin els dorsals als controls i l'organització vegi qui ha passat i qui falta. El públic pot seguir els corredors en directe. Anirà a `live.balcoemporda.cat`.
 
 **Estat:** primera versió, amb les dades en un full de Google. Falta provar-la amb mòbils als avituallaments. Es publica amb GitHub Pages a cada push a `main` (`.github/workflows/pages.yml`), si passen les proves.
 
-**El repositori és públic: no hi pugis mai els codis dels controls ni els enllaços que els porten.** Només són al full de Google.
+**El repositori és públic: no hi pugis mai els codis dels controls, els enllaços que els porten ni cap llista de corredors.** Només són al full de Google.
 
 ## Provar-ho
 
@@ -23,6 +23,7 @@ Surt una cursa inventada, com si fossin les 11:15 del dia de la cursa, i els enl
 
 ## Pantalles
 
+- **`/`**, el directe públic: buscar i seguir corredors pel dorsal o pel nom, passos, hora prevista i classificació provisional. S'obre i es tanca des del menú **Cursa** del full. No diu mai que algú s'ha retirat ni que «falta»: només «sense registre» o «encara sense cap pas registrat», i als retirats no els posa hora prevista.
 - **`/control/`**, per al mòbil dels voluntaris. L'enllaç porta el punt i el codi. Cada pas es desa primer al mòbil amb l'hora de prémer, i s'envia de seguida o quan torna la connexió. Avisa si el dorsal està repetit, no ha sortit, és d'una altra cursa o constava com a retirat. Només demana confirmació si és repetit o retirat: els altres es desen igualment.
 - **`/organitzacio/`**, amb codi. Resum per cursa i punt, qui falta, passos per revisar, correccions, hora real de sortida, enllaços dels controls i descàrrega per a l'Excel (CSV).
 
@@ -30,6 +31,7 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 
 ## Regles
 
+- La cursa d'un dorsal és la que diu la pestanya **Corredors** del full; si no hi és, la del seu número (`cursa.json`).
 - **Falten** a un punt els que han sortit, no s'han retirat i no consten ni en aquell punt ni en cap de posterior.
 - **Sense apuntar** són els que no consten en un punt però sí més endavant: el voluntari se'ls va deixar. A cada punt, els que han passat, els que falten, els sense apuntar i els retirats sumen els que han sortit.
 - Si algú no consta a la sortida però passa per un control, també compta, i surt a «Per revisar».
@@ -41,6 +43,7 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 
 - `public/data/cursa.json`: curses, dorsals, punts, km i temps de tall (en minuts). **Els dorsals (Trail 1–100, Exprés 101–300) són provisionals.** Els km i els talls surten de `curses.json` del Trail; si allà canvien, també s'han de canviar aquí.
 - `public/js/logica.js`: les regles. Les fan servir les pantalles i el servidor.
+- `public/js/directe.js` i `classificacio.js`: el directe públic. El full el serveix des de la memòria cau i es recalcula com a molt cada 30 segons; cada visitant el demana més o menys un cop per minut.
 - `public/js/fulls.js`: els fulls per imprimir (a l'organització, «Controls i sortides»): els QR amb instruccions i les graelles de paper. `qr.js` fa els QR dins del navegador, perquè els codis no passin per cap servei extern.
 - `public/js/comu.js`, funció `crida`: l'únic lloc que sap on són les dades.
 - `public/js/operacions.js`: els canvis als passos. També va dins del full de Google.
@@ -55,4 +58,4 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 
 - Confirmar els dorsals de cada cursa i si hi ha control a l'arribada.
 - Provar-ho amb mòbils de debò als tres avituallaments.
-- Directe públic: Google només atén 30 peticions alhora, o sigui que el públic no pot consultar el full directament, caldrà una còpia dels resultats. I l'enllaç des de la web del Trail.
+- Provar el directe amb moltes visites alhora, i posar-hi l'enllaç des de la web del Trail.
