@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demostració · En directe · Trail Balcó de l'Empordà</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d372d"><link rel="icon" href="/img/logo-cursa.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/live.css">
+</head>
+<body class="directe demo" data-demo>
+<header class="barra"><div class="marca"><img src="/img/logo-cursa.svg" alt="" width="42" height="42"><div><strong>En directe</strong><span>Trail Balcó de l'Empordà</span></div></div><div class="dreta"><span id="estat" class="estat" role="status"></span><button id="actualitza" class="actualitza" aria-label="Actualitza" title="Actualitza"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div></header>
+<main id="porta" class="entrada" hidden><img src="/img/logo-cursa.svg" alt="" width="120" height="120"><h1>Demostració del directe</h1><p>Una cursa inventada, per veure com funcionarà el seguiment del Trail Balcó de l'Empordà.</p><form><label>Clau de pas<input type="password" autocomplete="off" autocapitalize="none" required></label><button class="boto fosc">Entra</button><p role="alert"></p></form></main>
+<section id="controls-demo" aria-label="Moment de la cursa" hidden>
+  <p><b>Demostració.</b> Noms i temps inventats. Tria un moment de la cursa:</p>
+  <div class="temps"><button id="avanca" class="boto petit fosc" aria-pressed="false">▶ Avança</button><input id="moment" type="range" min="0" step="1" aria-label="Hora de la cursa"><output id="hora-demo"></output></div>
+  <div id="moments"><button class="boto petit" data-moment="08:50">Abans de sortir</button><button class="boto petit" data-moment="09:45">Primers passos</button><button class="boto petit" data-moment="10:45">Mitja cursa</button><button class="boto petit" data-moment="14:05">Final</button></div>
+  <p class="pista">Prova de buscar «puig», el 105 (es retira a les 11:05) o el 290 (no surt).</p>
+</section>
+<main id="tancat" class="entrada" hidden></main>
+<main id="cos" hidden>
+  <form id="cercador" role="search"><label for="dorsal">Busca un corredor</label><div><input id="dorsal" type="search" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Dorsal" aria-controls="resultats"><button class="boto fosc">Busca</button></div></form>
+  <div id="resultats" aria-live="polite"></div>
+  <div id="fitxes" aria-live="polite"></div>
+  <nav class="pestanyes" id="curses" aria-label="Cursa"></nav>
+  <section id="classificacio"></section>
+</main>
+<footer><p>Demostració amb una cursa inventada: cap corredor ni cap temps és real. <a href="/">Directe de la cursa</a> · <a href="https://trail.balcoemporda.cat/">Web de la cursa</a></p></footer>
+<script type="module" src="/js/directe.js"></script>
+</body></html>

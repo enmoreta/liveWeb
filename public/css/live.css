@@ -159,3 +159,9 @@ dialog h2{font-size:1.25rem;margin-bottom:12px}dialog form label{margin-top:12px
 .seguit{background:#fdf6d8}.directe tr[data-obre]{cursor:pointer}
 .mes{display:block;margin:12px auto}
 .directe footer{max-width:720px;margin:24px auto 0;padding:14px 14px 30px;border-top:1px solid var(--vora);font-size:.85rem;color:var(--suau)}.directe footer p+p{margin-top:6px}.directe footer a{color:var(--terra)}
+
+/* Demostració */
+.demo:not(.oberta) .dreta{visibility:hidden}.demo .entrada input{text-transform:none}
+#controls-demo{max-width:720px;margin:0 auto;padding:12px 14px;background:#fdf3c4;border-bottom:1px solid #e6d58a}
+#controls-demo .temps{display:flex;align-items:center;gap:12px;margin:10px 0}#controls-demo input{flex:1;min-width:0;height:32px;accent-color:var(--verd)}#controls-demo output{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}#avanca{min-width:104px}
+#moments{display:flex;flex-wrap:wrap;gap:8px}#controls-demo .pista{margin-top:10px;font-size:.85rem}

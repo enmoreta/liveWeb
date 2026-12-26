@@ -24,6 +24,7 @@ Surt una cursa inventada, com si fossin les 11:15 del dia de la cursa, i els enl
 ## Pantalles
 
 - **`/`**, el directe públic: buscar i seguir corredors pel dorsal o pel nom, passos, hora prevista i classificació provisional. S'obre i es tanca des del menú **Cursa** del full. Diu qui s'ha retirat (surt al final de la classificació, sense posició), qui ha sortit i encara no ha passat per cap control, i qui no consta a la sortida. Al pròxim control hi posa l'hora i el temps estimats, que surten del temps que porta i de l'esforç (distància i desnivell del perfil) o, si ja hi han passat tres corredors, del que han trigat ells. No diu mai que algú «falta» en un control: només «sense registre».
+- **`/demo/`**, el directe amb una cursa inventada, per ensenyar-lo sense obrir el de debò. Demana una clau (a `demo.js` n'hi ha el hash), que només serveix perquè ningú no s'ho confongui: no hi ha cap dada real ni cap connexió amb el full.
 - **`/control/`**, per al mòbil dels voluntaris. L'enllaç porta el punt i el codi. Cada pas es desa primer al mòbil amb l'hora de prémer, i s'envia de seguida o quan torna la connexió. Avisa si el dorsal està repetit, no ha sortit, és d'una altra cursa o constava com a retirat. Només demana confirmació si és repetit o retirat: els altres es desen igualment.
 - **`/organitzacio/`**, amb codi. Resum per cursa i punt, qui falta, passos per revisar, correccions, hora real de sortida, enllaços dels controls i descàrrega per a l'Excel (CSV).
 
@@ -50,7 +51,7 @@ La primera vegada, cada mòbil ha d'obrir l'enllaç **amb connexió**. Després 
 - `public/data/servidor.json`: l'adreça del full de Google. Buida, les pantalles van contra el servidor de proves.
 - `google/full.js`: el codi del full. `google/Codi.gs` se'n genera amb `npm run codi-google`: no s'edita a mà. Vegeu [google/LLEGEIX-ME.md](google/LLEGEIX-ME.md).
 - `public/data/perfils.json`: els perfils d'altitud. Es generen amb `npm run perfils` a partir dels GPX de la web de la Trail; cal repetir-ho si canvia un recorregut.
-- `eines/servidor.mjs`: servidor de proves, que ho guarda tot en un fitxer. `eines/simulacio.mjs`: la cursa inventada.
+- `eines/servidor.mjs`: servidor de proves, que ho guarda tot en un fitxer. `public/js/simulacio.js`: la cursa inventada, també la de la demostració.
 - `dades-prova/`: codis i passos de prova. No es puja al repositori.
 
 `npm test` comprova les regles. `npm run test:navegador` obre l'Edge i comprova que no es perdi res sense connexió (amb `-- google` al final, ho fa contra una imitació del full de Google).

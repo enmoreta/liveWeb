@@ -3,7 +3,10 @@ import { cursaDe, durada, hora, horaCurta, nomDe, posaInscrits, coincideix } fro
 import { classifica, previst } from "./classificacio.js";
 import { $, esc, llegeix, desa, llegeixDirecte, parametres } from "./comu.js";
 
-const SEGUITS = "live-seguits";
+// A /demo/ les dades són inventades (demo.js) i no es demana res al servidor
+const demo = "demo" in document.body.dataset;
+let font = demo ? null : llegeixDirecte;
+const SEGUITS = demo ? "live-seguits-demo" : "live-seguits";
 let perfils = {};
 let cfg, dades = null, curses = [], rebut = 0, desfase = 0, errors = 0, temporitzador;
 let cursa = null, punt = "general", tots = false, buscat = Number(parametres().dorsal) || null;
@@ -13,11 +16,11 @@ const km = (n) => String(n).replace(".", ",");
 
 let carregant = false;
 async function actualitza() {
-  if (carregant) return;
+  if (carregant || !font) return;
   carregant = true;
   clearTimeout(temporitzador);
   try {
-    dades = await llegeixDirecte();
+    dades = await font();
     // Les dades poden tenir fins a mig minut: el rellotge de l'aparell només es corregeix si va molt desviat (o a la simulació)
     const d = dades.ara - Date.now();
     desfase = Math.abs(d) > 180000 ? d : 0;
@@ -125,7 +128,7 @@ document.addEventListener("click", async (e) => {
   else if ("tanca" in d) { buscat = null; history.replaceState(null, "", location.pathname); pinta(); }
   else if (d.segueix) { const n = Number(d.segueix), l = seguits(); desa(SEGUITS, l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); if (buscat === n) buscat = null; pinta(); }
   else if (d.comparteix) {
-    const url = `${location.origin}/#dorsal=${d.comparteix}`;
+    const url = `${location.origin}${location.pathname}#dorsal=${d.comparteix}`;
     if (navigator.share) navigator.share({ title: `${nomDe(cfg, d.comparteix) || `Dorsal ${d.comparteix}`} · Trail Balcó de l'Empordà`, url }).catch(() => {});
     else try { await navigator.clipboard.writeText(url); b.textContent = "Enllaç copiat"; } catch { b.textContent = "No s'ha pogut copiar"; }
   }
@@ -152,5 +155,7 @@ pintaEstat();
 try {
   // Sense el perfil, la fitxa ensenya una barra
   [cfg, perfils] = await Promise.all([fetch("/data/cursa.json").then((r) => r.json()), fetch("/data/perfils.json").then((r) => r.json()).catch(() => ({}))]);
-  actualitza(); setInterval(pintaEstat, 15000); }
+  if (demo) font = await (await import("./demo.js")).prepara(cfg, () => actualitza());
+  actualitza(); setInterval(pintaEstat, 15000);
+}
 catch { errors = 1; pintaEstat(); }
