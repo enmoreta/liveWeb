@@ -47,5 +47,7 @@ export function previst(c, corredor, perfil) {
   const raons = c.corredors.filter((x) => x.temps[i] !== null && x.temps[j] !== null && x.temps[j] > x.temps[i]).map((x) => x.temps[j] / x.temps[i]);
   const km = (k) => c.ruta[k].curses[c.cursa.id].km;
   const r = raons.length >= 3 ? mediana(raons) : perfil ? esforc(perfil, km(j)) / esforc(perfil, km(i)) : null;
-  return r && { punt: c.ruta[j], temps: corredor.temps[i] * r, hora: c.inici + corredor.temps[i] * r };
+  if (!r) return null;
+  const temps = Math.round((corredor.temps[i] * r) / 1000) * 1000; // segons justos, perquè el temps i l'hora quadrin
+  return { punt: c.ruta[j], temps, hora: c.inici + temps };
 }

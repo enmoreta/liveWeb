@@ -8,7 +8,7 @@ const demo = "demo" in document.body.dataset;
 let font = demo ? null : llegeixDirecte;
 const SEGUITS = demo ? "live-seguits-demo" : "live-seguits";
 const TAULA = "live-taula", NOTA = "≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.";
-const tries = {}; // el punt del perfil triat a cada fitxa; si no n'hi ha, l'últim on ha passat
+let triat = null; // el punt del perfil que ensenya l'etiqueta, "dorsal:punt"
 let perfils = {};
 let cfg, dades = null, curses = [], rebut = 0, desfase = 0, errors = 0, temporitzador;
 let cursa = null, punt = "general", tots = false, buscat = Number(parametres().dorsal) || null;
@@ -72,11 +72,11 @@ function fitxa(dorsal) {
   const punts = [{ nom: "Sortida", curt: "Sortida", km: 0, t: 0, pos: "" }, ...c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i]}))];
   const on = punts[x.ultim + 1];
   // Sense el perfil no hi ha punts per tocar: es veu la taula
-  const perfil = perfils[de.id], q = tries[dorsal] ?? x.ultim + 1, taula = !perfil || llegeix(TAULA, false);
+  const perfil = perfils[de.id], q = triat?.startsWith(`${dorsal}:`) ? Number(triat.split(":")[1]) : -1, taula = !perfil || llegeix(TAULA, false);
   return `<article class="targeta fitxa">${cap}
   <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
-  <p class="${x.ultim < 0 || x.retirat ? "" : "general"}">${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
-  ${cami(punts, x.ultim + 1, c.cursa, x.retirat, dorsal, q, etiqueta(c, x, punts, q, p))}
+  <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
+  ${cami(punts, x.ultim + 1, c.cursa, x.retirat, dorsal, q, q < 0 ? "" : etiqueta(c, x, punts, q, p))}
   ${taula ? `<table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${hora(p.hora)}</td><td>≈ ${durada(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">${NOTA}</p>` : ""}` : ""}
   ${botons(perfil ? `<button class="boto petit temps" data-taula aria-expanded="${taula}">${taula ? `<span class="llarg">Amaga els temps</span><span class="curt">Amaga</span>` : `<span class="llarg">Mostra tots els temps</span><span class="curt">Temps</span>`}</button>` : "")}</article>`;
 }
@@ -130,13 +130,12 @@ function pintaFitxes(html) {
   $("#fitxes").classList.toggle("diverses", $("#fitxes").childElementCount > 1);
   if (q) $(`[data-q="${q}"]`)?.focus({ preventScroll: true });
 }
-function tria(clau) {
-  const [d, i] = clau.split(":").map(Number);
-  if ($(`[data-q="${clau}"]`)?.getAttribute("aria-pressed") === "true") return;
-  tries[d] = i;
-  // Si torna a l'últim punt on ha passat, l'etiqueta el segueix quan passi pel següent
-  if (i === curses.flatMap((c) => c.corredors).find((x) => x.dorsal === d)?.ultim + 1) delete tries[d];
-  pinta();
+function tria(clau) { if (clau !== triat) { triat = clau; pinta(); } }
+// Sense repintar la fitxa: si es fes en prémer un botó, el botó canviaria sota el dit i el toc es perdria
+function amagaEtiqueta() {
+  if (!triat) return;
+  triat = null; fitxesPintades = null;
+  $(".etiqueta")?.remove(); $(".perfil .triat")?.classList.remove("triat"); $("[data-q][aria-pressed=true]")?.setAttribute("aria-pressed", "false");
 }
 
 const ambNoms = () => Object.keys(dades?.noms ?? {}).length > 0;
@@ -168,8 +167,12 @@ document.addEventListener("click", async (e) => {
     else try { await navigator.clipboard.writeText(url); b.textContent = "Enllaç copiat"; } catch { b.textContent = "No s'ha pogut copiar"; }
   }
 });
-// Amb el ratolí n'hi ha prou de passar per sobre del punt; amb el dit, cal tocar-lo. No pot ser pointerover: salta sol en repintar la fitxa sota un ratolí aturat
-document.addEventListener("pointermove", (e) => { const q = e.pointerType === "mouse" && e.target.closest("[data-q]"); if (q) tria(q.dataset.q); });
+// L'etiqueta només es veu al punt: amb el ratolí, mentre hi és a sobre; amb el dit, fins que es toca un altre lloc.
+// No pot ser pointerover: salta sol en repintar la fitxa sota un ratolí aturat
+document.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const q = e.target.closest?.("[data-q]"); if (q) tria(q.dataset.q); else amagaEtiqueta(); });
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("[data-q]")) amagaEtiqueta(); });
+document.documentElement.addEventListener("mouseleave", amagaEtiqueta);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") amagaEtiqueta(); });
 // El servidor refà les dades cada mig minut com a molt: prémer-lo més sovint no serviria de res
 $("#actualitza").addEventListener("click", async (e) => {
   const b = e.currentTarget;
