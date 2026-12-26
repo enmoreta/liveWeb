@@ -1,6 +1,6 @@
 // Directe públic: buscar i seguir corredors, i la classificació provisional
 import { cursaDe, durada, hora, horaCurta, nomDe, posaInscrits, coincideix } from "./logica.js";
-import { classifica, previst, pujada, ritme } from "./classificacio.js";
+import { classifica, previst, ritme } from "./classificacio.js";
 import { $, esc, llegeix, desa, llegeixDirecte, parametres } from "./comu.js";
 
 // A /demo/ les dades són inventades (demo.js) i no es demana res al servidor
@@ -45,7 +45,7 @@ function pintaEstat() {
 }
 
 // El perfil de la cursa amb els controls i, en verd (o grana, si s'ha retirat), el tros fet fins a l'últim control on se l'ha vist
-function cami(punts, ultim, cursa, retirat, dorsal, triat) {
+function cami(punts, ultim, cursa, retirat, dorsal, triat, etiqueta) {
   const total = cursa.km, perfil = perfils[cursa.id], fins = punts[ultim].km;
   if (!perfil) return `<div class="cami ${retirat ? "plega" : ""}" aria-hidden="true"><span style="width:${(fins / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>`;
   const alt = (k) => { const i = Math.max(1, perfil.findIndex((p) => p[0] >= k)), [a, b] = [perfil[i - 1], perfil[i]]; return a[1] + ((b[1] - a[1]) * (k - a[0])) / (b[0] - a[0]); };
@@ -54,17 +54,17 @@ function cami(punts, ultim, cursa, retirat, dorsal, triat) {
   const traç = (ps) => ps.map(([k, e], i) => `${i ? "L" : "M"}${x(k).toFixed(2)} ${y(e).toFixed(2)}`).join("");
   const fet = [...perfil.filter((p) => p[0] < fins), [fins, alt(fins)]];
   return `<div class="perfil ${retirat ? "plega" : ""}"><div class="dibuix"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
-  <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q, i) => `<button data-q="${dorsal}:${i}" aria-pressed="${i === triat}" aria-label="${esc(q.nom)}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"><i class="${q.t !== null ? "fet" : ""}"></i></button>`).join("")}</div>
+  <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q, i) => `<button data-q="${dorsal}:${i}" aria-pressed="${i === triat}" aria-label="${esc(q.nom)}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"><i class="${q.t !== null ? "fet" : ""}"></i></button>`).join("")}${etiqueta}</div>
   <div class="noms" aria-hidden="true">${punts.map((q, i) => `<small class="${i === triat ? "triat " : ""}${q.km === total ? "final" : q.km === 0 ? "inici" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
 }
 
 function fitxa(dorsal) {
   const de = cursaDe(cfg, dorsal), c = curses.find((x) => x.cursa.id === de?.id), x = c?.corredors.find((y) => y.dorsal === dorsal);
   const segueix = seguits().includes(dorsal);
-  const botons = `<div class="accions"><button class="boto petit ${segueix ? "" : "fosc"}" data-segueix="${dorsal}" aria-pressed="${segueix}">${segueix ? "★ Deixa de seguir" : "☆ Segueix"}</button><button class="boto petit" data-comparteix="${dorsal}">Comparteix</button>${segueix ? "" : `<button class="boto petit" data-tanca>Tanca</button>`}</div>`;
+  const botons = (abans = "") => `<div class="accions">${abans}<button class="boto petit ${segueix ? "" : "fosc"}" data-segueix="${dorsal}" aria-pressed="${segueix}">${segueix ? `★ <span class="llarg">Deixa de seguir</span><span class="curt">Seguint</span>` : "☆ Segueix"}</button><button class="boto petit" data-comparteix="${dorsal}">Comparteix</button>${segueix ? "" : `<button class="boto petit" data-tanca aria-label="Tanca"><span class="llarg">Tanca</span><span class="curt">✕</span></button>`}</div>`;
   const cap = `<h2><span class="dors">${dorsal}</span><span class="qui">${esc(nomDe(cfg, dorsal))}${de ? `<small><i style="background:${de.color}"></i>${esc(de.nom)}</small>` : ""}</span></h2>`;
   if (!de) return `<article class="targeta fitxa">${cap}<p>Aquest dorsal no és de cap cursa amb seguiment. La Mini i la Marxa no en tenen.</p><div class="accions"><button class="boto petit" data-tanca>Tanca</button></div></article>`;
-  const sol = (html) => `<article class="targeta fitxa">${cap}${html}${botons}</article>`;
+  const sol = (html) => `<article class="targeta fitxa">${cap}${html}${botons()}</article>`;
   if (ara() < c.inici) return sol(`<p>${x?.sortit ? "Ja ha passat pel control de sortida. " : ""}La cursa surt a les ${horaCurta(c.inici)}.</p>`);
   // El control de sortida se'n pot haver deixat algun: no es pot assegurar que no hagi sortit
   if (!x?.sortit) return sol(`<p class="gran">No consta a la sortida</p><p>No ha passat pel control de sortida. Segurament no ha pres la sortida.</p>`);
@@ -75,20 +75,20 @@ function fitxa(dorsal) {
   const perfil = perfils[de.id], q = tries[dorsal] ?? x.ultim + 1, taula = !perfil || llegeix(TAULA, false);
   return `<article class="targeta fitxa">${cap}
   <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
-  <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
-  ${cami(punts, x.ultim + 1, c.cursa, x.retirat, dorsal, q)}
-  ${perfil ? quadre(c, x, punts, q, p, perfil) : ""}
+  <p class="${x.ultim < 0 || x.retirat ? "" : "general"}">${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
+  ${cami(punts, x.ultim + 1, c.cursa, x.retirat, dorsal, q, etiqueta(c, x, punts, q, p))}
   ${taula ? `<table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${hora(p.hora)}</td><td>≈ ${durada(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">${NOTA}</p>` : ""}` : ""}
-  ${perfil ? `<button class="boto petit mes" data-taula aria-expanded="${taula}">${taula ? "Amaga la taula de temps" : "Mostra tots els temps"}</button>` : ""}${botons}</article>`;
+  ${botons(perfil ? `<button class="boto petit temps" data-taula aria-expanded="${taula}">${taula ? `<span class="llarg">Amaga els temps</span><span class="curt">Amaga</span>` : `<span class="llarg">Mostra tots els temps</span><span class="curt">Temps</span>`}</button>` : "")}</article>`;
 }
 
-// El quadre del punt triat al perfil: temps, ritme, posició, km i desnivell. Al pròxim control, l'estimació
-function quadre(c, x, punts, i, p, perfil) {
-  const q = punts[i], total = c.cursa.km, seguent = p && i === x.ultim + 2;
-  const dada = (nom, valor) => `<div><dt>${nom}</dt><dd>${valor}</dd></div>`;
-  const temps = i === 0 ? "" : q.t !== null ? dada("Temps", durada(q.t)) + dada("Ritme mitjà", `${ritme(q.t, q.km)} <small>min/km</small>`) + dada("Posició", q.pos) : seguent ? dada("Temps previst", `≈ ${durada(p.temps)}`) : "";
-  const quan = q.t !== null ? hora(c.inici + q.t) : seguent ? `≈ ${hora(p.hora)}` : i <= x.ultim ? "sense registre" : x.retirat ? "no hi ha passat" : "encara no hi ha passat";
-  return `<div class="quadre ${x.retirat ? "plega" : ""}" style="--x:${q.km / total}" aria-live="polite"><h3>${esc(q.nom)} <span>${quan}</span></h3><dl>${temps}${dada("Distància", `${km(q.km)} <small>de ${km(total)} km</small>`)}${dada("Desnivell", `${pujada(perfil, q.km).toLocaleString("ca")} <small>m+</small>`)}</dl>${seguent ? `<p class="nota">${NOTA}</p>` : ""}</div>`;
+// L'etiqueta del punt triat al perfil, amb el mínim perquè es vegin diversos corredors alhora. Al pròxim control, l'estimació
+function etiqueta(c, x, punts, i, p) {
+  const q = punts[i], previsio = p && i === x.ultim + 2, files = (l) => `<dl>${l.map(([nom, valor]) => `<dt>${nom}</dt><dd>${valor}</dd>`).join("")}</dl>`;
+  const dins = i === 0 ? files([["Hora", hora(c.inici)]])
+    : q.t !== null ? files([["Temps", durada(q.t)], ["Ritme", `${ritme(q.t, q.km)} <small>min/km</small>`], ["Posició", q.pos]])
+    : previsio ? files([["Temps", `≈ ${durada(p.temps)}`], ["Hora", `≈ ${hora(p.hora)}`]])
+    : `<p>${i <= x.ultim ? "Sense registre" : x.retirat ? "No hi ha passat" : "Encara no hi ha passat"}</p>`;
+  return `<div class="etiqueta ${i === 0 ? "inici" : previsio ? "previsio" : ""}" style="--x:${(q.km / c.cursa.km) * 100}%" aria-live="polite">${dins}</div>`;
 }
 
 function classificacio() {
@@ -127,13 +127,14 @@ function pintaFitxes(html) {
   if (html === fitxesPintades) return;
   const q = document.activeElement?.dataset.q;
   $("#fitxes").innerHTML = fitxesPintades = html;
+  $("#fitxes").classList.toggle("diverses", $("#fitxes").childElementCount > 1);
   if (q) $(`[data-q="${q}"]`)?.focus({ preventScroll: true });
 }
 function tria(clau) {
   const [d, i] = clau.split(":").map(Number);
   if ($(`[data-q="${clau}"]`)?.getAttribute("aria-pressed") === "true") return;
   tries[d] = i;
-  // Si torna a l'últim punt on ha passat, el quadre el segueix quan passi pel següent
+  // Si torna a l'últim punt on ha passat, l'etiqueta el segueix quan passi pel següent
   if (i === curses.flatMap((c) => c.corredors).find((x) => x.dorsal === d)?.ultim + 1) delete tries[d];
   pinta();
 }
