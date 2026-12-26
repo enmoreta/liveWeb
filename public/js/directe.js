@@ -39,16 +39,16 @@ function pintaEstat() {
   e.className = `estat ${!rebut ? (errors ? "mal" : "") : !dades.obert ? "" : min < 3 ? "be" : "avis"}`;
 }
 
-// El perfil de la cursa amb els controls i, en verd, el tros fet fins a l'últim control on se l'ha vist
-function cami(punts, ultim, cursa) {
+// El perfil de la cursa amb els controls i, en verd (o grana, si s'ha retirat), el tros fet fins a l'últim control on se l'ha vist
+function cami(punts, ultim, cursa, retirat) {
   const total = cursa.km, perfil = perfils[cursa.id], fins = punts[ultim].km;
-  if (!perfil) return `<div class="cami" aria-hidden="true"><span style="width:${(fins / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>`;
+  if (!perfil) return `<div class="cami ${retirat ? "plega" : ""}" aria-hidden="true"><span style="width:${(fins / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>`;
   const alt = (k) => { const i = Math.max(1, perfil.findIndex((p) => p[0] >= k)), [a, b] = [perfil[i - 1], perfil[i]]; return a[1] + ((b[1] - a[1]) * (k - a[0])) / (b[0] - a[0]); };
   const cim = perfil.reduce((m, p) => (p[1] > m[1] ? p : m)), base = Math.min(...perfil.map((p) => p[1])) - 60;
   const x = (k) => (k / total) * 100, y = (e) => 100 - ((e - base) / (cim[1] - base)) * 100;
   const traç = (ps) => ps.map(([k, e], i) => `${i ? "L" : "M"}${x(k).toFixed(2)} ${y(e).toFixed(2)}`).join("");
   const fet = [...perfil.filter((p) => p[0] < fins), [fins, alt(fins)]];
-  return `<div class="perfil" aria-hidden="true"><div class="dibuix"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
+  return `<div class="perfil ${retirat ? "plega" : ""}" aria-hidden="true"><div class="dibuix"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
   <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"></i>`).join("")}</div>
   <div class="noms">${punts.map((q) => `<small class="${q.km === total ? "final" : q.km === 0 ? "inici" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
 }
@@ -69,7 +69,7 @@ function fitxa(dorsal) {
   return `<article class="targeta fitxa">${cap}
   <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
   <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
-  ${cami(punts, x.ultim + 1, c.cursa)}
+  ${cami(punts, x.ultim + 1, c.cursa, x.retirat)}
   <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${hora(p.hora)}</td><td>≈ ${durada(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.</p>` : ""}${botons}</article>`;
 }
 
