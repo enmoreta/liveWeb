@@ -1,6 +1,6 @@
 // Directe públic: buscar i seguir corredors, i la classificació provisional
 import { cursaDe, durada, hora, horaCurta, nomDe, posaInscrits, coincideix } from "./logica.js";
-import { classifica, estima, previst } from "./classificacio.js";
+import { classifica, previst } from "./classificacio.js";
 import { $, esc, llegeix, desa, llegeixDirecte, parametres } from "./comu.js";
 
 const SEGUITS = "live-seguits";
@@ -65,14 +65,14 @@ function fitxa(dorsal) {
   if (ara() < c.inici) return sol(`<p>${x?.sortit ? "Ja ha passat pel control de sortida. " : ""}La cursa surt a les ${horaCurta(c.inici)}.</p>`);
   // El control de sortida se'n pot haver deixat algun: no es pot assegurar que no hagi sortit
   if (!x?.sortit) return sol(`<p class="gran">No consta a la sortida</p><p>No ha passat pel control de sortida. Segurament no ha pres la sortida.</p>`);
-  const fi = x.ultim === c.ruta.length - 1, p = previst(c, x, ara(), perfils[de.id]), estimats = estima(c, x, perfils[de.id]);
-  const punts = [{ nom: "Sortida", curt: "Sortida", km: 0, t: 0, pos: "" }, ...c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i], est: estimats[i] !== null && (x.temps[i] !== null || c.inici + estimats[i] > ara()) ? estimats[i] : null }))];
+  const fi = x.ultim === c.ruta.length - 1, p = previst(c, x, perfils[de.id]);
+  const punts = [{ nom: "Sortida", curt: "Sortida", km: 0, t: 0, pos: "" }, ...c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i]}))];
   const on = punts[x.ultim + 1];
   return `<article class="targeta fitxa">${cap}
   <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
-  <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}${p ? ` · ${p.punt.tipus === "arribada" ? "arribada prevista" : `previst a ${esc(p.punt.nom)}`} cap a les <b>${horaCurta(p.hora)}</b>` : ""}</p>
+  <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
   ${cami(punts, x.ultim + 1, c.cursa)}
-  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Estimat</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (i <= x.ultim ? `<td colspan="4">sense registre</td>` : `<td>${q.est ? `≈ ${horaCurta(c.inici + q.est)}` : ""}</td><td></td><td>${q.est ? `≈ ${aprox(q.est)}` : ""}</td><td></td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td class="estimat">${q.est ? `≈ ${aprox(q.est)}` : ""}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${estimats.some((e) => e !== null) ? `<p class="nota">Estimat a partir del temps que porta, la distància i el desnivell. Quan ja hi han passat tres corredors, segons el que han trigat ells en aquell tram. És orientatiu.</p>` : ""}${botons}</article>`;
+  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${horaCurta(p.hora)}</td><td>≈ ${aprox(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.</p>` : ""}${botons}</article>`;
 }
 
 function classificacio() {

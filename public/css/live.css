@@ -123,8 +123,8 @@ dialog h2{font-size:1.25rem;margin-bottom:12px}dialog form label{margin-top:12px
 }
 
 /* Directe públic */
-.fitxa .curt{display:none}.fitxa .estimat{color:var(--suau)}.fitxa .nota{margin-top:10px;font-size:.85rem;color:var(--suau)}
-@media (max-width:699px){.fitxa .llarg{display:none}.fitxa .curt{display:inline;white-space:nowrap}.directe .fitxa th,.directe .fitxa td{padding-right:7px;font-size:.88rem}.fitxa td small{display:block}.fitxa td{white-space:nowrap}}
+.fitxa .curt{display:none}.fitxa .nota{margin-top:10px;font-size:.85rem;color:var(--suau)}
+@media (max-width:699px){.fitxa .llarg{display:none}.fitxa .curt{display:inline;white-space:nowrap}.fitxa td small{display:block}.fitxa td{white-space:nowrap}}
 .retirada{display:inline-block;padding:1px 9px;border-radius:99px;background:#ffd9d2;color:#8c1d13;font-size:.85rem;font-weight:600}.gran .retirada{font-size:1rem;vertical-align:2px}
 .directe .marca span{white-space:nowrap}.directe .dreta{display:flex;align-items:center;gap:8px}
 .actualitza{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid #ffffff59;border-radius:10px;background:none;color:#fff}.actualitza:hover{background:#ffffff1f}.actualitza:disabled{opacity:.55}
