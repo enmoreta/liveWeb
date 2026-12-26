@@ -1,5 +1,5 @@
 // Pantalla de l'organització: qui ha passat, qui falta i correccions
-import { corredors, resum, csv, cursaDe, hora, horaCurta, horaDelDia, durada, nomDe, posaInscrits, coincideix } from "./logica.js";
+import { corredors, resum, csv, cursaDe, hora, horaDelDia, durada, nomDe, posaInscrits, coincideix } from "./logica.js";
 import { $, esc, nouId, llegeix, desa, crida, parametres, registraSW } from "./comu.js";
 import { enllacControl, fullsQr, graelles } from "./fulls.js";
 
@@ -67,11 +67,11 @@ function pintaEstat() {
 }
 
 const etiquetes = (ds) => ds.map((d) => `<button class="num" data-corredor="${d}" title="${esc(nomDe(cfg, d))}">${d}</button>`).join("");
-const tall = (p) => (!p.tall ? "" : `<small class="tall ${p.falten.length && p.estatTall !== "lluny" ? p.estatTall : ""}">Tall ${horaCurta(p.tall)}</small>`);
+const tall = (p) => (!p.tall ? "" : `<small class="tall ${p.falten.length && p.estatTall !== "lluny" ? p.estatTall : ""}">Tall ${hora(p.tall)}</small>`);
 
 function vistaResum(cs) {
   const alerta = cs.filter((c) => c.alertes.length);
-  return resum(cfg, cs, ara(), dades.sortides).map((c) => `<section class="targeta"><h2><i style="background:${c.color}"></i>${esc(c.nom)}<small>Sortida ${horaCurta(c.inici)}</small></h2>
+  return resum(cfg, cs, ara(), dades.sortides).map((c) => `<section class="targeta"><h2><i style="background:${c.color}"></i>${esc(c.nom)}<small>Sortida ${hora(c.inici)}</small></h2>
     <dl class="xifres">${inscritsA(c.id) ? `<div><dt>Inscrits</dt><dd>${inscritsA(c.id)}</dd></div>` : ""}<div><dt>Han sortit</dt><dd>${c.sortits}</dd></div><div><dt>En cursa</dt><dd>${c.enCursa.length}</dd></div><div><dt>Arribats</dt><dd>${c.arribats}</dd></div><div><dt>Retirats</dt><dd>${c.retirats}</dd></div></dl>
     <div class="punts">${c.punts.map((p) => {
       const clau = `${c.id}/${p.id}`, obert = desplegat === clau;

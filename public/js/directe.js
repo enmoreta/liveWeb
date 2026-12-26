@@ -53,8 +53,6 @@ function cami(punts, ultim, cursa) {
   <div class="noms">${punts.map((q) => `<small class="${q.km === total ? "final" : q.km === 0 ? "inici" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
 }
 
-const aprox = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
-
 function fitxa(dorsal) {
   const de = cursaDe(cfg, dorsal), c = curses.find((x) => x.cursa.id === de?.id), x = c?.corredors.find((y) => y.dorsal === dorsal);
   const segueix = seguits().includes(dorsal);
@@ -72,7 +70,7 @@ function fitxa(dorsal) {
   <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
   <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
   ${cami(punts, x.ultim + 1, c.cursa)}
-  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${horaCurta(p.hora)}</td><td>≈ ${aprox(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.</p>` : ""}${botons}</article>`;
+  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${hora(p.hora)}</td><td>≈ ${durada(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.</p>` : ""}${botons}</article>`;
 }
 
 function classificacio() {

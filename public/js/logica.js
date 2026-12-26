@@ -70,7 +70,7 @@ export function corredors(cfg, passos, sortides = {}) {
     const alertes = [];
     const baixa = seus.findLast((p) => p.tipus === "retirat") ?? null;
     const despres = baixa && seus.some((p) => p.tipus === "pas" && p.hora > baixa.hora);
-    if (despres) alertes.push(`Constava com a retirat (${horaCurta(baixa.hora)}) i ha passat després`);
+    if (despres) alertes.push(`Constava com a retirat (${hora(baixa.hora)}) i ha passat després`);
     if (!cursa) alertes.push("Dorsal que no és de cap cursa");
     else if (foraDeLlista(cfg, dorsal)) alertes.push("No és a la llista de corredors");
     const ultim = ruta.findLastIndex((p) => aPunt[p.id]);
