@@ -32,6 +32,18 @@ export function esforc(perfil, km) {
   return e ** 1.06;
 }
 
+// Metres pujats des de la sortida fins a un km (tercer valor del perfil), arrodonits a la desena
+export function pujada(perfil, km) {
+  const i = Math.max(1, perfil.findIndex((p) => p[0] >= km)), [a, b] = [perfil[i - 1], perfil[i]];
+  return Math.round((a[2] + ((b[2] - a[2]) * (km - a[0])) / (b[0] - a[0])) / 10) * 10;
+}
+
+// Ritme mitjà des de la sortida: "12:30" (minuts i segons per km)
+export function ritme(ms, km) {
+  const s = Math.round(ms / 1000 / km);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
 // Quan hauria de passar pel control següent: { punt, temps (de cursa), hora }. Surt del temps que porta fins a l'últim
 // control, multiplicat pel que s'allarga el tram: segons el que han trigat els que ja l'han fet, si són tres o més, o
 // segons el perfil. null abans del primer control, quan encara no se sap el ritme, i si ha arribat o s'ha retirat.

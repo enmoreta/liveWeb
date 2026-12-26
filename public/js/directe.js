@@ -1,12 +1,14 @@
 // Directe públic: buscar i seguir corredors, i la classificació provisional
 import { cursaDe, durada, hora, horaCurta, nomDe, posaInscrits, coincideix } from "./logica.js";
-import { classifica, previst } from "./classificacio.js";
+import { classifica, previst, pujada, ritme } from "./classificacio.js";
 import { $, esc, llegeix, desa, llegeixDirecte, parametres } from "./comu.js";
 
 // A /demo/ les dades són inventades (demo.js) i no es demana res al servidor
 const demo = "demo" in document.body.dataset;
 let font = demo ? null : llegeixDirecte;
 const SEGUITS = demo ? "live-seguits-demo" : "live-seguits";
+const TAULA = "live-taula", NOTA = "≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.";
+const tries = {}; // el punt del perfil triat a cada fitxa; si no n'hi ha, l'últim on ha passat
 let perfils = {};
 let cfg, dades = null, curses = [], rebut = 0, desfase = 0, errors = 0, temporitzador;
 let cursa = null, punt = "general", tots = false, buscat = Number(parametres().dorsal) || null;
@@ -43,7 +45,7 @@ function pintaEstat() {
 }
 
 // El perfil de la cursa amb els controls i, en verd (o grana, si s'ha retirat), el tros fet fins a l'últim control on se l'ha vist
-function cami(punts, ultim, cursa, retirat) {
+function cami(punts, ultim, cursa, retirat, dorsal, triat) {
   const total = cursa.km, perfil = perfils[cursa.id], fins = punts[ultim].km;
   if (!perfil) return `<div class="cami ${retirat ? "plega" : ""}" aria-hidden="true"><span style="width:${(fins / total) * 100}%"></span>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${(q.km / total) * 100}%"></i>`).join("")}</div>`;
   const alt = (k) => { const i = Math.max(1, perfil.findIndex((p) => p[0] >= k)), [a, b] = [perfil[i - 1], perfil[i]]; return a[1] + ((b[1] - a[1]) * (k - a[0])) / (b[0] - a[0]); };
@@ -51,9 +53,9 @@ function cami(punts, ultim, cursa, retirat) {
   const x = (k) => (k / total) * 100, y = (e) => 100 - ((e - base) / (cim[1] - base)) * 100;
   const traç = (ps) => ps.map(([k, e], i) => `${i ? "L" : "M"}${x(k).toFixed(2)} ${y(e).toFixed(2)}`).join("");
   const fet = [...perfil.filter((p) => p[0] < fins), [fins, alt(fins)]];
-  return `<div class="perfil ${retirat ? "plega" : ""}" aria-hidden="true"><div class="dibuix"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
-  <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q) => `<i class="${q.t !== null ? "fet" : ""}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"></i>`).join("")}</div>
-  <div class="noms">${punts.map((q) => `<small class="${q.km === total ? "final" : q.km === 0 ? "inici" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
+  return `<div class="perfil ${retirat ? "plega" : ""}"><div class="dibuix"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="fons" d="${traç(perfil)}L100 100L0 100Z"/><path class="fons-fet" d="${traç(fet)}L${x(fins).toFixed(2)} 100L0 100Z"/><path class="ratlla" d="${traç(perfil)}"/><path class="ratlla-feta" d="${traç(fet)}"/></svg>
+  <small class="cim" style="left:${x(cim[0])}%">${cim[1]} m</small>${punts.map((q, i) => `<button data-q="${dorsal}:${i}" aria-pressed="${i === triat}" aria-label="${esc(q.nom)}" style="left:${x(q.km)}%;top:${y(alt(q.km))}%"><i class="${q.t !== null ? "fet" : ""}"></i></button>`).join("")}</div>
+  <div class="noms" aria-hidden="true">${punts.map((q, i) => `<small class="${i === triat ? "triat " : ""}${q.km === total ? "final" : q.km === 0 ? "inici" : ""}" style="left:${x(q.km)}%">${esc(q.curt)}</small>`).join("")}</div></div>`;
 }
 
 function fitxa(dorsal) {
@@ -69,11 +71,24 @@ function fitxa(dorsal) {
   const fi = x.ultim === c.ruta.length - 1, p = previst(c, x, perfils[de.id]);
   const punts = [{ nom: "Sortida", curt: "Sortida", km: 0, t: 0, pos: "" }, ...c.ruta.map((r, i) => ({ ...r, km: r.curses[de.id].km, t: x.temps[i], pos: x.posicions[i]}))];
   const on = punts[x.ultim + 1];
+  // Sense el perfil no hi ha punts per tocar: es veu la taula
+  const perfil = perfils[de.id], q = tries[dorsal] ?? x.ultim + 1, taula = !perfil || llegeix(TAULA, false);
   return `<article class="targeta fitxa">${cap}
   <p class="gran">${x.retirat ? `<span class="retirada">Retirada</span> ${esc(on.nom)}` : fi ? `Ha arribat! ${durada(on.t)}` : x.ultim < 0 ? "En cursa" : `${esc(on.nom)} · ${durada(on.t)}`}</p>
   <p>${x.retirat ? "Ha deixat la cursa." : x.ultim < 0 ? "Ha sortit i encara no consta al primer control." : `Posició provisional: <b>${x.posicio}</b>`}</p>
-  ${cami(punts, x.ultim + 1, c.cursa, x.retirat)}
-  <table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${hora(p.hora)}</td><td>≈ ${durada(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">≈ Estimació per al pròxim control, segons el temps que porta, la distància i el desnivell. Es torna a calcular cada cop que en passa un.</p>` : ""}${botons}</article>`;
+  ${cami(punts, x.ultim + 1, c.cursa, x.retirat, dorsal, q)}
+  ${perfil ? quadre(c, x, punts, q, p, perfil) : ""}
+  ${taula ? `<table><thead><tr><th>Control</th><th>Hora</th><th>Temps</th><th>Pos.</th></tr></thead><tbody>${punts.map((q, i) => `<tr class="${q.t === null ? "pendent" : ""}"><td><span class="llarg">${esc(q.nom)}</span><span class="curt">${esc(q.curt)}</span> <small>km ${km(q.km)}</small></td>${q.t === null ? (p && i === x.ultim + 2 ? `<td>≈ ${hora(p.hora)}</td><td>≈ ${durada(p.temps)}</td><td></td>` : `<td colspan="3">${i <= x.ultim ? "sense registre" : ""}</td>`) : `<td>${hora(c.inici + q.t)}</td><td>${durada(q.t)}</td><td>${q.pos}</td>`}</tr>`).join("")}</tbody></table>${p ? `<p class="nota">${NOTA}</p>` : ""}` : ""}
+  ${perfil ? `<button class="boto petit mes" data-taula aria-expanded="${taula}">${taula ? "Amaga la taula de temps" : "Mostra tots els temps"}</button>` : ""}${botons}</article>`;
+}
+
+// El quadre del punt triat al perfil: temps, ritme, posició, km i desnivell. Al pròxim control, l'estimació
+function quadre(c, x, punts, i, p, perfil) {
+  const q = punts[i], total = c.cursa.km, seguent = p && i === x.ultim + 2;
+  const dada = (nom, valor) => `<div><dt>${nom}</dt><dd>${valor}</dd></div>`;
+  const temps = i === 0 ? "" : q.t !== null ? dada("Temps", durada(q.t)) + dada("Ritme mitjà", `${ritme(q.t, q.km)} <small>min/km</small>`) + dada("Posició", q.pos) : seguent ? dada("Temps previst", `≈ ${durada(p.temps)}`) : "";
+  const quan = q.t !== null ? hora(c.inici + q.t) : seguent ? `≈ ${hora(p.hora)}` : i <= x.ultim ? "sense registre" : x.retirat ? "no hi ha passat" : "encara no hi ha passat";
+  return `<div class="quadre ${x.retirat ? "plega" : ""}" style="--x:${q.km / total}" aria-live="polite"><h3>${esc(q.nom)} <span>${quan}</span></h3><dl>${temps}${dada("Distància", `${km(q.km)} <small>de ${km(total)} km</small>`)}${dada("Desnivell", `${pujada(perfil, q.km).toLocaleString("ca")} <small>m+</small>`)}</dl>${seguent ? `<p class="nota">${NOTA}</p>` : ""}</div>`;
 }
 
 function classificacio() {
@@ -101,9 +116,26 @@ function pinta() {
   }
   cursa ??= cursaDe(cfg, buscat)?.id ?? cfg.curses[0].id;
   const fitxes = [...new Set([...(buscat ? [buscat] : []), ...seguits()])];
-  $("#fitxes").innerHTML = fitxes.map(fitxa).join("");
+  pintaFitxes(fitxes.map(fitxa).join(""));
   $("#curses").innerHTML = cfg.curses.map((c) => `<button data-cursa="${c.id}" aria-current="${c.id === cursa}">${esc(c.nom)} <small>${km(c.km)} km</small></button>`).join("");
   $("#classificacio").innerHTML = classificacio();
+}
+
+// Només si ha canviat, i sense perdre el focus del teclat
+let fitxesPintades = null;
+function pintaFitxes(html) {
+  if (html === fitxesPintades) return;
+  const q = document.activeElement?.dataset.q;
+  $("#fitxes").innerHTML = fitxesPintades = html;
+  if (q) $(`[data-q="${q}"]`)?.focus({ preventScroll: true });
+}
+function tria(clau) {
+  const [d, i] = clau.split(":").map(Number);
+  if ($(`[data-q="${clau}"]`)?.getAttribute("aria-pressed") === "true") return;
+  tries[d] = i;
+  // Si torna a l'últim punt on ha passat, el quadre el segueix quan passi pel següent
+  if (i === curses.flatMap((c) => c.corredors).find((x) => x.dorsal === d)?.ultim + 1) delete tries[d];
+  pinta();
 }
 
 const ambNoms = () => Object.keys(dades?.noms ?? {}).length > 0;
@@ -124,6 +156,8 @@ document.addEventListener("click", async (e) => {
   if (d.obre) obre(Number(d.obre));
   else if (d.cursa) { cursa = d.cursa; punt = "general"; tots = false; pinta(); }
   else if (d.punt) { punt = d.punt; tots = false; pinta(); }
+  else if (d.q) tria(d.q);
+  else if ("taula" in d) { desa(TAULA, !llegeix(TAULA, false)); pinta(); }
   else if ("tots" in d) { tots = !tots; pinta(); }
   else if ("tanca" in d) { buscat = null; history.replaceState(null, "", location.pathname); pinta(); }
   else if (d.segueix) { const n = Number(d.segueix), l = seguits(); desa(SEGUITS, l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); if (buscat === n) buscat = null; pinta(); }
@@ -133,6 +167,8 @@ document.addEventListener("click", async (e) => {
     else try { await navigator.clipboard.writeText(url); b.textContent = "Enllaç copiat"; } catch { b.textContent = "No s'ha pogut copiar"; }
   }
 });
+// Amb el ratolí n'hi ha prou de passar per sobre del punt; amb el dit, cal tocar-lo. No pot ser pointerover: salta sol en repintar la fitxa sota un ratolí aturat
+document.addEventListener("pointermove", (e) => { const q = e.pointerType === "mouse" && e.target.closest("[data-q]"); if (q) tria(q.dataset.q); });
 // El servidor refà les dades cada mig minut com a molt: prémer-lo més sovint no serviria de res
 $("#actualitza").addEventListener("click", async (e) => {
   const b = e.currentTarget;
